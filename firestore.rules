@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() {
+      return request.auth != null;
+    }
+    function estAdmin() {
+      return connecte() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function produitValide() {
+      let d = request.resource.data;
+      return d.titre is string && d.titre.size() > 0 && d.titre.size() <= 100
+          && d.description is string && d.description.size() <= 2000
+          && d.type in ['vente', 'location']
+          && d.prix is number && d.prix >= 0
+          && d.disponible is bool
+          && d.miniature is string && d.miniature.size() < 100000;
+    }
+
+    match /users/{uid} {
+      allow read: if connecte() && (request.auth.uid == uid || estAdmin());
+      allow create: if connecte() && request.auth.uid == uid
+                    && request.resource.data.role == 'client';
+      allow update: if connecte() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+    }
+
+    match /produits/{id} {
+      allow read: if connecte();
+      allow create, update: if estAdmin() && produitValide();
+      allow delete: if estAdmin();
+
+      match /images/{imageId} {
+        allow read: if connecte();
+        allow create, update: if estAdmin()
+                              && request.resource.data.contenu is string
+                              && request.resource.data.contenu.size() < 600000;
+        allow delete: if estAdmin();
+      }
+    }
+  }
+}

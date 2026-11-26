@@ -1,0 +1,159 @@
+<template>
+  <ion-page>
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button default-href="/home"></ion-back-button></ion-buttons>
+        <ion-title>{{ idProduit ? 'Modifier le produit' : 'Nouveau produit' }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="ion-padding">
+      <ion-input v-model="titre" label="Titre" label-placement="floating" fill="outline" class="champ"></ion-input>
+      <ion-textarea v-model="description" label="Description" label-placement="floating"
+        fill="outline" :rows="4" class="champ"></ion-textarea>
+      <ion-select v-model="type" label="Type" label-placement="floating" fill="outline" class="champ">
+        <ion-select-option value="vente">Vente</ion-select-option>
+        <ion-select-option value="location">Location (prix par jour)</ion-select-option>
+      </ion-select>
+      <ion-input v-model="prix" type="number" label="Prix (Ar)" label-placement="floating"
+        fill="outline" class="champ"></ion-input>
+      <ion-checkbox :checked="disponible" @ionChange="disponible = $event.detail.checked" class="champ">
+        Disponible
+      </ion-checkbox>
+
+      <p>Images ({{ images.length }}/{{ MAX_IMAGES }}) — la première sert de miniature</p>
+      <div class="galerie">
+        <div v-for="(img, i) in images" :key="i" class="vignette">
+          <img :src="img" />
+          <ion-button size="small" color="danger" @click="retirerImage(i)">Retirer</ion-button>
+        </div>
+      </div>
+      <input type="file" accept="image/*" multiple :disabled="images.length >= MAX_IMAGES"
+        @change="choisirImages" class="champ" />
+
+      <ion-text color="danger" v-if="erreur"><p>{{ erreur }}</p></ion-text>
+      <ion-button expand="block" :disabled="chargement" @click="enregistrer">
+        {{ chargement ? 'Enregistrement...' : 'Enregistrer' }}
+      </ion-button>
+    </ion-content>
+  </ion-page>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonButton,
+  IonContent, IonInput, IonTextarea, IonSelect, IonSelectOption, IonCheckbox, IonText,
+} from '@ionic/vue';
+import { reduireImage, reduireDepuisSource } from '@/services/imageService';
+import {
+  obtenirProduit, obtenirImages, creerProduit, modifierProduit, messageErreurFirestore,
+} from '@/services/produitService';
+
+const MAX_IMAGES = 3;
+const route = useRoute();
+const router = useRouter();
+// Vide si on crée un produit, rempli si on en modifie un
+const idProduit = route.params.id ? String(route.params.id) : '';
+
+const titre = ref('');
+const description = ref('');
+const type = ref('vente');
+const prix = ref<string | number>('');
+const disponible = ref(true);
+const images = ref<string[]>([]);
+const erreur = ref('');
+const chargement = ref(false);
+
+onMounted(async () => {
+  if (idProduit === '') return;
+  chargement.value = true;
+  try {
+    const p = await obtenirProduit(idProduit);
+    if (!p) {
+      erreur.value = 'Produit introuvable.';
+    } else {
+      titre.value = p.titre;
+      description.value = p.description;
+      type.value = p.type;
+      prix.value = p.prix;
+      disponible.value = p.disponible;
+      images.value = await obtenirImages(idProduit);
+    }
+  } catch (e) {
+    erreur.value = messageErreurFirestore(e);
+  }
+  chargement.value = false;
+});
+
+async function choisirImages(event: Event) {
+  const champ = event.target as HTMLInputElement;
+  const fichiers = champ.files;
+  if (!fichiers) return;
+  erreur.value = '';
+  for (let i = 0; i < fichiers.length; i++) {
+    if (images.value.length >= MAX_IMAGES) {
+      erreur.value = 'Maximum ' + MAX_IMAGES + ' images.';
+      break;
+    }
+    try {
+      const texte = await reduireImage(fichiers[i], 800, 0.7);
+      images.value.push(texte);
+    } catch (e) {
+      erreur.value = "Une image n'a pas pu être lue.";
+    }
+  }
+  champ.value = '';
+}
+
+function retirerImage(index: number) {
+  images.value.splice(index, 1);
+}
+
+async function enregistrer() {
+  erreur.value = '';
+  const prixTexte = String(prix.value).trim();
+  const prixNombre = Number(prixTexte);
+  if (titre.value.trim() === '') {
+    erreur.value = 'Le titre est obligatoire.';
+    return;
+  }
+  if (prixTexte === '' || isNaN(prixNombre) || prixNombre < 0) {
+    erreur.value = 'Le prix est invalide.';
+    return;
+  }
+  if (images.value.length === 0) {
+    erreur.value = 'Ajoute au moins une image.';
+    return;
+  }
+  chargement.value = true;
+  try {
+    const miniature = await reduireDepuisSource(images.value[0], 240, 0.6);
+    const donnees = {
+      titre: titre.value.trim(),
+      description: description.value.trim(),
+      type: type.value,
+      prix: prixNombre,
+      disponible: disponible.value,
+    };
+    if (idProduit !== '') {
+      await modifierProduit(idProduit, donnees, images.value, miniature);
+      router.replace('/produit/' + idProduit);
+    } else {
+      const nouvelId = await creerProduit(donnees, images.value, miniature);
+      router.replace('/produit/' + nouvelId);
+    }
+  } catch (e) {
+    erreur.value = messageErreurFirestore(e);
+  }
+  chargement.value = false;
+}
+</script>
+
+<style scoped>
+.champ { margin-bottom: 16px; display: block; }
+.galerie { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.vignette { width: 100px; text-align: center; }
+.vignette img { width: 100px; height: 100px; object-fit: cover; border-radius: 6px; }
+</style>

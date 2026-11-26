@@ -1,23 +1,30 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
-import type { RouteRecordRaw } from 'vue-router';
-
+import { RouteRecordRaw } from 'vue-router';
 import HomePage from '../views/HomePage.vue';
+import LoginPage from '../views/LoginPage.vue';
+import ProduitFormPage from '../views/ProduitFormPage.vue';
+import ProduitFichePage from '../views/ProduitFichePage.vue';
+import { utilisateur, role, authPret } from '@/services/session';
 
-const routes: RouteRecordRaw[] = [
-  {
-    path: '/',
-    redirect: '/home',
-  },
-  {
-    path: '/home',
-    name: 'Home',
-    component: HomePage,
-  },
+const routes: Array<RouteRecordRaw> = [
+  { path: '/', redirect: '/home' },
+  { path: '/home', name: 'Home', component: HomePage, meta: { connexionRequise: true } },
+  { path: '/login', name: 'Login', component: LoginPage },
+  { path: '/produit/nouveau', component: ProduitFormPage, meta: { connexionRequise: true, adminRequis: true } },
+  { path: '/produit/:id/modifier', component: ProduitFormPage, meta: { connexionRequise: true, adminRequis: true } },
+  { path: '/produit/:id', component: ProduitFichePage, meta: { connexionRequise: true } },
 ];
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+});
+
+router.beforeEach(async (to) => {
+  await authPret;
+  if (to.meta.connexionRequise && !utilisateur.value) return '/login';
+  if (to.meta.adminRequis && role.value !== 'admin') return '/home';
+  if (to.path === '/login' && utilisateur.value) return '/home';
 });
 
 export default router;
