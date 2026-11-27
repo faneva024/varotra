@@ -15,8 +15,23 @@ service cloud.firestore {
           && d.description is string && d.description.size() <= 2000
           && d.type in ['vente', 'location']
           && d.prix is number && d.prix >= 0
+          && d.stock is int && d.stock >= 0
           && d.disponible is bool
           && d.miniature is string && d.miniature.size() < 100000;
+    }
+    function commandeValide() {
+      let c = request.resource.data;
+      let p = get(/databases/$(database)/documents/produits/$(c.produitId)).data;
+      return c.quantite is int && c.quantite >= 1 && c.quantite <= p.stock
+          && p.disponible == true
+          && c.type == p.type
+          && c.prixUnitaire == p.prix
+          && c.nbJours is int && c.nbJours >= 1
+          && (c.type == 'vente'
+              ? c.nbJours == 1
+              : (c.dateDebut is string && c.dateDebut.size() == 10
+                 && c.dateFin is string && c.dateFin.size() == 10))
+          && c.total == c.prixUnitaire * c.quantite * c.nbJours;
     }
 
     match /users/{uid} {
@@ -39,6 +54,48 @@ service cloud.firestore {
                               && request.resource.data.contenu.size() < 600000;
         allow delete: if estAdmin();
       }
+    }
+
+    match /commandes/{id} {
+      // Un client lit ses commandes, l'admin lit toutes les commandes
+      allow read: if connecte() && (resource.data.clientId == request.auth.uid || estAdmin());
+      allow create: if connecte()
+                    && request.resource.data.clientId == request.auth.uid
+                    && request.resource.data.statut == 'en_attente'
+                    && commandeValide();
+      // Seul l'admin change le statut, et rien d'autre dans la commande
+      allow update: if estAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'majLe'])
+                    && request.resource.data.statut in ['validee', 'refusee', 'terminee'];
+    }
+
+    match /notifications/{id} {
+      // Un utilisateur lit ses notifications ; un admin lit celles destinées aux admins
+      allow read: if connecte()
+                  && (resource.data.destinataireId == request.auth.uid
+                      || (resource.data.destinataireRole == 'admin' && estAdmin()));
+
+      allow create: if connecte()
+                    && request.resource.data.auteurId == request.auth.uid
+                    && request.resource.data.luePar.size() == 0
+                    && (
+                      // Client : prévient les admins, à propos de SA commande (créée dans le même lot)
+                      (request.resource.data.destinataireRole == 'admin'
+                        && request.resource.data.destinataireId == ''
+                        && getAfter(/databases/$(database)/documents/commandes/$(request.resource.data.commandeId)).data.clientId == request.auth.uid)
+                      ||
+                      // Admin : prévient un client précis
+                      (estAdmin()
+                        && request.resource.data.destinataireRole == ''
+                        && request.resource.data.destinataireId is string
+                        && request.resource.data.destinataireId.size() > 0)
+                    );
+
+      // Seul le champ "luePar" peut changer (marquer comme lu)
+      allow update: if connecte()
+                    && (resource.data.destinataireId == request.auth.uid
+                        || (resource.data.destinataireRole == 'admin' && estAdmin()))
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['luePar']);
     }
   }
 }

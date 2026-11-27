@@ -11,6 +11,7 @@ export interface Produit {
   description: string;
   type: string;        // "vente" ou "location"
   prix: number;        // en Ariary (par jour pour une location)
+  stock: number;       // quantité disponible
   disponible: boolean;
   miniature: string;
   nbImages: number;
@@ -21,6 +22,7 @@ export interface DonneesProduit {
   description: string;
   type: string;
   prix: number;
+  stock: number;
   disponible: boolean;
 }
 
@@ -31,6 +33,7 @@ function versProduit(id: string, d: any): Produit {
     description: d.description || '',
     type: d.type || 'vente',
     prix: Number(d.prix) || 0,
+    stock: Number(d.stock) || 0,
     disponible: d.disponible !== false,
     miniature: d.miniature || '',
     nbImages: d.nbImages || 0,
@@ -45,7 +48,7 @@ export function messageErreurFirestore(e: any): string {
   const code = e && e.code ? e.code : '';
   if (code === 'permission-denied') return "Action refusée : il faut être admin (ou les règles ne sont pas déployées).";
   if (code === 'unavailable') return 'Problème de connexion internet.';
-  return 'Une erreur est survenue : ' + code;
+  return 'Une erreur est survenue : ' + code + ' — ' + (e && e.message ? e.message : '');
 }
 
 // Liste en temps réel : appelle onChange à chaque modification.
@@ -85,6 +88,7 @@ export async function creerProduit(donnees: DonneesProduit, images: string[], mi
     description: donnees.description,
     type: donnees.type,
     prix: donnees.prix,
+    stock: donnees.stock,
     disponible: donnees.disponible,
     miniature: miniature,
     nbImages: images.length,
@@ -110,6 +114,7 @@ export async function modifierProduit(id: string, donnees: DonneesProduit, image
     description: donnees.description,
     type: donnees.type,
     prix: donnees.prix,
+    stock: donnees.stock,
     disponible: donnees.disponible,
     miniature: miniature,
     nbImages: images.length,

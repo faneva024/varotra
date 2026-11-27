@@ -4,6 +4,10 @@ import HomePage from '../views/HomePage.vue';
 import LoginPage from '../views/LoginPage.vue';
 import ProduitFormPage from '../views/ProduitFormPage.vue';
 import ProduitFichePage from '../views/ProduitFichePage.vue';
+import CommandePage from '../views/CommandePage.vue';
+import CommandesPage from '../views/CommandesPage.vue';
+import VentesPage from '../views/VentesPage.vue';
+import NotificationsPage from '../views/NotificationsPage.vue';
 import { utilisateur, role, authPret } from '@/services/session';
 
 const routes: Array<RouteRecordRaw> = [
@@ -12,7 +16,11 @@ const routes: Array<RouteRecordRaw> = [
   { path: '/login', name: 'Login', component: LoginPage },
   { path: '/produit/nouveau', component: ProduitFormPage, meta: { connexionRequise: true, adminRequis: true } },
   { path: '/produit/:id/modifier', component: ProduitFormPage, meta: { connexionRequise: true, adminRequis: true } },
+  { path: '/produit/:id/commander', component: CommandePage, meta: { connexionRequise: true } },
   { path: '/produit/:id', component: ProduitFichePage, meta: { connexionRequise: true } },
+  { path: '/commandes', component: CommandesPage, meta: { connexionRequise: true } },
+  { path: '/ventes', component: VentesPage, meta: { connexionRequise: true, adminRequis: true } },
+  { path: '/notifications', component: NotificationsPage, meta: { connexionRequise: true } },
 ];
 
 const router = createRouter({
@@ -20,6 +28,7 @@ const router = createRouter({
   routes,
 });
 
+// Avant chaque page : on attend que Firebase ait vérifié la connexion
 router.beforeEach(async (to) => {
   await authPret;
   if (to.meta.connexionRequise && !utilisateur.value) return '/login';

@@ -286,7 +286,46 @@ Méthode (à répéter pour chaque nouvel admin)
 http://localhost:8100
 
 
+<!-- notification -->
+npm install @capacitor/local-notifications
 
-Nous allons ajouter une fonctionnaliter historique:
-Client : historique bien acheter et historique bien louer
-Admin : historique vente et historique location
+## Créer le projet Android (PowerShell, dossier varotra) :
+npm install @capacitor/android
+npm run build
+npx cap add android
+
+## Récupérer l'empreinte SHA-1 (celle de ta clé de débogage) :
+cd android
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+.\gradlew.bat signingReport
+
+
+## Déclarer l'application Android dans Firebase :
+
+Console Firebase, engrenage, Paramètres du projet, section Vos applications, Ajouter une application, icône Android.
+Nom du package : exactement mg.itu.varotra.
+Enregistre, puis dans Paramètres du projet, sous cette application Android, clique sur Ajouter une empreinte et colle ton SHA-1.
+Télécharge google-services.json après avoir ajouté le SHA-1 (sinon le fichier ne contient pas la configuration Google) et place-le dans varotra\android\app\.
+
+3.4 Activer Google dans le plugin Android. Ouvre android\variables.gradle et ajoute cette ligne dans le bloc ext { ... } :
+
+rgcfaIncludeGoogle = true
+
+C'est la variable indiquée par la documentation du plugin pour inclure la connexion Google. Si le plugin recommande autre chose dans sa version actuelle, la documentation de @capacitor-firebase/authentication (section Google) fait foi.
+
+3.5 Synchroniser et construire l'APK (depuis le dossier varotra) :
+
+powershell
+npm run build
+npx cap sync android
+cd android
+.\gradlew.bat assembleDebug
+
+L'APK se trouve dans android\app\build\outputs\apk\debug\app-debug.apk, et tu l'installes comme celui de Gargote.
+
+Important : l'empreinte SHA-1 de débogage est liée à ton PC. Si tu compiles l'APK sur un autre ordinateur, ou plus tard une version finale signée, il faudra ajouter la nouvelle empreinte dans Firebase.
+
+À savoir avant de tester sur le téléphone
+Pour les commandes et les notifications, l'application utilise Firestore directement : contrairement à Gargote, tu n'as pas de serveur local à lancer ni d'adresse IP à configurer. Le téléphone a seulement besoin d'internet.
+Les notifications Android locales demandent l'autorisation de notification au premier lancement (Android 13 et plus).

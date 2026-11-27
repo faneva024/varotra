@@ -17,6 +17,8 @@
       </ion-select>
       <ion-input v-model="prix" type="number" label="Prix (Ar)" label-placement="floating"
         fill="outline" class="champ"></ion-input>
+      <ion-input v-model="stock" type="number" label="Quantité en stock" label-placement="floating"
+        fill="outline" class="champ"></ion-input>
       <ion-checkbox :checked="disponible" @ionChange="disponible = $event.detail.checked" class="champ">
         Disponible
       </ion-checkbox>
@@ -61,6 +63,7 @@ const titre = ref('');
 const description = ref('');
 const type = ref('vente');
 const prix = ref<string | number>('');
+const stock = ref<string | number>('');
 const disponible = ref(true);
 const images = ref<string[]>([]);
 const erreur = ref('');
@@ -78,6 +81,7 @@ onMounted(async () => {
       description.value = p.description;
       type.value = p.type;
       prix.value = p.prix;
+      stock.value = p.stock;
       disponible.value = p.disponible;
       images.value = await obtenirImages(idProduit);
     }
@@ -113,20 +117,31 @@ function retirerImage(index: number) {
 
 async function enregistrer() {
   erreur.value = '';
-  const prixTexte = String(prix.value).trim();
-  const prixNombre = Number(prixTexte);
+
   if (titre.value.trim() === '') {
     erreur.value = 'Le titre est obligatoire.';
     return;
   }
+
+  const prixTexte = String(prix.value).trim();
+  const prixNombre = Number(prixTexte);
   if (prixTexte === '' || isNaN(prixNombre) || prixNombre < 0) {
     erreur.value = 'Le prix est invalide.';
     return;
   }
+
+  const stockTexte = String(stock.value).trim();
+  const stockNombre = Number(stockTexte);
+  if (stockTexte === '' || isNaN(stockNombre) || stockNombre < 0 || Math.floor(stockNombre) !== stockNombre) {
+    erreur.value = 'Le stock doit être un nombre entier (0 ou plus).';
+    return;
+  }
+
   if (images.value.length === 0) {
     erreur.value = 'Ajoute au moins une image.';
     return;
   }
+
   chargement.value = true;
   try {
     const miniature = await reduireDepuisSource(images.value[0], 240, 0.6);
@@ -135,6 +150,7 @@ async function enregistrer() {
       description: description.value.trim(),
       type: type.value,
       prix: prixNombre,
+      stock: stockNombre,
       disponible: disponible.value,
     };
     if (idProduit !== '') {

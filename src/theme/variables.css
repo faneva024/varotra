@@ -1,2 +1,92 @@
-/* For information on how to create your own theme, please refer to:
-http://ionicframework.com/docs/theming/ */
+/* Thème clair vert — Varotra
+   Ce fichier remplace TOUT le contenu de src/theme/variables.css.
+   Il n'importe volontairement aucun mode sombre : l'application reste claire. */
+
+:root {
+  color-scheme: light;
+
+  --ion-font-family: 'Inter', 'Segoe UI', Roboto, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  --ion-background-color: #f4f7f5;
+  --ion-background-color-rgb: 244, 247, 245;
+  --ion-text-color: #1f2937;
+  --ion-text-color-rgb: 31, 41, 55;
+
+  /* Barres du haut : vertes, texte blanc */
+  --ion-toolbar-background: #16a34a;
+  --ion-toolbar-color: #ffffff;
+
+  /* Vert principal */
+  --ion-color-primary: #16a34a;
+  --ion-color-primary-rgb: 22, 163, 74;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #138f41;
+  --ion-color-primary-tint: #2dac5c;
+
+  /* Ambre (accents) */
+  --ion-color-secondary: #f59e0b;
+  --ion-color-secondary-rgb: 245, 158, 11;
+  --ion-color-secondary-contrast: #1f2937;
+  --ion-color-secondary-contrast-rgb: 31, 41, 55;
+  --ion-color-secondary-shade: #d88b0a;
+  --ion-color-secondary-tint: #f6a823;
+
+  /* Turquoise (locations) */
+  --ion-color-tertiary: #0d9488;
+  --ion-color-tertiary-rgb: 13, 148, 136;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #0b8277;
+  --ion-color-tertiary-tint: #26a095;
+
+  /* Rouge (erreurs, suppression) */
+  --ion-color-danger: #ef4444;
+  --ion-color-danger-rgb: 239, 68, 68;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #d23c3c;
+  --ion-color-danger-tint: #f15757;
+}
+
+/* ---------- Style général ---------- */
+
+ion-toolbar {
+  --border-width: 0;
+}
+
+/* Supprime la fine ombre sous l'en-tête et au-dessus du pied de page */
+.header-md::after,
+.footer-md::before {
+  display: none;
+}
+
+ion-button {
+  --border-radius: 12px;
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+ion-card {
+  margin: 0;
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(16, 24, 40, 0.08);
+}
+
+ion-badge {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-weight: 600;
+}
+
+ion-input,
+ion-textarea,
+ion-select {
+  --border-radius: 12px;
+  --highlight-color-focused: var(--ion-color-primary);
+}
+
+ion-fab-button {
+  --box-shadow: 0 6px 16px rgba(22, 163, 74, 0.4);
+}
