@@ -290,16 +290,22 @@ http://localhost:8100
 npm install @capacitor/local-notifications
 
 ## Créer le projet Android (PowerShell, dossier varotra) :
-npm install @capacitor/android
+npm ls @capacitor/core @capacitor/cli
+si @capacitor/core@8.6.3
+
+npm install @capacitor/android@8.6.3
 npm run build
+
+## Créer le projet Android
 npx cap add android
 
 ## Récupérer l'empreinte SHA-1 (celle de ta clé de débogage) :
-cd android
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
-.\gradlew.bat signingReport
-
+  cd android
+  $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+  $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+  .\gradlew.bat signingReport
+  Dans le résultat, cherche le bloc Variant: debug et copie la ligne SHA1: ....
+  SHA1: 4E:0F:35:55:CA:B7:90:9F:4A:6F:34:61:BA:D4:D2:73:65:1F:FF:09
 
 ## Déclarer l'application Android dans Firebase :
 
@@ -314,18 +320,20 @@ rgcfaIncludeGoogle = true
 
 C'est la variable indiquée par la documentation du plugin pour inclure la connexion Google. Si le plugin recommande autre chose dans sa version actuelle, la documentation de @capacitor-firebase/authentication (section Google) fait foi.
 
+## A FAIRE
 3.5 Synchroniser et construire l'APK (depuis le dossier varotra) :
 
-powershell
-npm run build
-npx cap sync android
-cd android
-.\gradlew.bat assembleDebug
+.\build-apk.ps1
 
 L'APK se trouve dans android\app\build\outputs\apk\debug\app-debug.apk, et tu l'installes comme celui de Gargote.
 
 Important : l'empreinte SHA-1 de débogage est liée à ton PC. Si tu compiles l'APK sur un autre ordinateur, ou plus tard une version finale signée, il faudra ajouter la nouvelle empreinte dans Firebase.
 
-À savoir avant de tester sur le téléphone
-Pour les commandes et les notifications, l'application utilise Firestore directement : contrairement à Gargote, tu n'as pas de serveur local à lancer ni d'adresse IP à configurer. Le téléphone a seulement besoin d'internet.
-Les notifications Android locales demandent l'autorisation de notification au premier lancement (Android 13 et plus).
+## Resynchroniser et refaire une construction propre
+powershell
+npm run build
+npx cap sync android
+cd android
+.\gradlew.bat clean
+.\gradlew.bat assembleDebug
+cd ..

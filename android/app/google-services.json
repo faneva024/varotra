@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "698119575745",
+    "project_id": "varotra-82c1f",
+    "storage_bucket": "varotra-82c1f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:698119575745:android:0938fcd47950d6e2779c40",
+        "android_client_info": {
+          "package_name": "mg.itu.varotra"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "698119575745-lm6l99g6ds4tmn2p9cqbt0j1k97eeshc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "mg.itu.varotra",
+            "certificate_hash": "4e0f3555cab7909f4a6f3461bad4d273651fff09"
+          }
+        },
+        {
+          "client_id": "698119575745-0if4g7pujju3tunlvnv3op89hn72qf5p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKmZkzP5f0MIP2UuFhAV6oyOh88DluXlE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "698119575745-0if4g7pujju3tunlvnv3op89hn72qf5p.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
