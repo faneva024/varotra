@@ -13,7 +13,32 @@ import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { auth, db } from '@/firebase';
 import { role, inscriptionEnCours } from '@/services/session';
 
+const REGEX_GMAIL = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+const MDP_MIN = 6;
+const MDP_MAX = 20;
+
+function erreurValidation(code: string, message: string) {
+  const e: any = new Error(message);
+  e.code = code;
+  return e;
+}
+
+function validerInscription(email: string, motDePasse: string) {
+  if (!REGEX_GMAIL.test(email)) {
+    throw erreurValidation('app/email-invalide', "L'adresse email doit avoir la forme xxxx@gmail.com.");
+  }
+  if (motDePasse.length < MDP_MIN || motDePasse.length > MDP_MAX) {
+    throw erreurValidation(
+      'app/mot-de-passe-invalide',
+      'Le mot de passe doit contenir entre ' + MDP_MIN + ' et ' + MDP_MAX + ' caractères.'
+    );
+  }
+}
+
 export async function inscription(nom: string, email: string, motDePasse: string) {
+  email = email.trim().toLowerCase();
+  validerInscription(email, motDePasse);
+
   inscriptionEnCours.value = true;
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, motDePasse);
@@ -75,8 +100,9 @@ export function messageErreur(e: any): string {
   if (texte.toLowerCase().indexOf('cancel') >= 0) return '';
   if (code === 'auth/invalid-credential') return 'Email ou mot de passe incorrect.';
   if (code === 'auth/email-already-in-use') return 'Cet email est déjà utilisé.';
-  if (code === 'auth/weak-password') return 'Mot de passe trop court (6 caractères minimum).';
+  if (code === 'auth/weak-password') return 'Le mot de passe doit contenir entre 6 et 20 caractères.';
   if (code === 'auth/invalid-email') return "L'adresse email est invalide.";
+  if (code.indexOf('app/') === 0) return texte;
   if (code === 'auth/network-request-failed') return 'Problème de connexion internet.';
   if (code === 'auth/too-many-requests') return 'Trop de tentatives, réessaie plus tard.';
   if (code === 'auth/popup-blocked') return 'Le navigateur a bloqué la fenêtre Google : autorise les popups pour ce site.';

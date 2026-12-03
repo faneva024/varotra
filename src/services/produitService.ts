@@ -10,8 +10,9 @@ export interface Produit {
   titre: string;
   description: string;
   type: string;        // "vente" ou "location"
-  prix: number;        // en Ariary (par jour pour une location)
-  stock: number;       // quantité disponible
+  categorie: string;   // ex : "SUV", "Berline", "Citadine"...
+  prix: number;
+  stock: number;
   disponible: boolean;
   miniature: string;
   nbImages: number;
@@ -21,9 +22,30 @@ export interface DonneesProduit {
   titre: string;
   description: string;
   type: string;
+  categorie: string;
   prix: number;
   stock: number;
   disponible: boolean;
+}
+
+export interface Categorie {
+  id: string;
+  nom: string;
+}
+
+let cacheCategories: Categorie[] | null = null;
+
+export async function obtenirCategories(): Promise<Categorie[]> {
+  if (cacheCategories) return cacheCategories;
+  const snap = await getDocs(collection(db, 'categorie'));
+  const liste: Categorie[] = [];
+  snap.forEach((d) => {
+    const nom = d.data().nom_categorie;
+    if (nom) liste.push({ id: d.id, nom: String(nom) });
+  });
+  liste.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  cacheCategories = liste;
+  return liste;
 }
 
 function versProduit(id: string, d: any): Produit {
@@ -32,6 +54,7 @@ function versProduit(id: string, d: any): Produit {
     titre: d.titre || '',
     description: d.description || '',
     type: d.type || 'vente',
+   categorie: String(d.categorie || '').trim(),   // anciens produits sans catégorie
     prix: Number(d.prix) || 0,
     stock: Number(d.stock) || 0,
     disponible: d.disponible !== false,
@@ -39,6 +62,7 @@ function versProduit(id: string, d: any): Produit {
     nbImages: d.nbImages || 0,
   };
 }
+
 
 export function formatAriary(montant: number): string {
   return Math.round(montant).toLocaleString('fr-FR') + ' Ar';

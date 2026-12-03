@@ -15,6 +15,10 @@
         <ion-select-option value="vente">Vente</ion-select-option>
         <ion-select-option value="location">Location (prix par jour)</ion-select-option>
       </ion-select>
+     <ion-select v-model="categorie" label="Catégorie" label-placement="floating"
+        fill="outline" class="champ" interface="popover">
+        <ion-select-option v-for="c in categories" :key="c.id" :value="c.id">{{ c.nom }}</ion-select-option>
+      </ion-select>
       <ion-input v-model="prix" type="number" label="Prix (Ar)" label-placement="floating"
         fill="outline" class="champ"></ion-input>
       <ion-input v-model="stock" type="number" label="Quantité en stock" label-placement="floating"
@@ -50,8 +54,10 @@ import {
 } from '@ionic/vue';
 import { reduireImage, reduireDepuisSource } from '@/services/imageService';
 import {
-  obtenirProduit, obtenirImages, creerProduit, modifierProduit, messageErreurFirestore,
+  obtenirProduit,Categorie, obtenirImages, creerProduit, modifierProduit, messageErreurFirestore,
 } from '@/services/produitService';
+
+const categories = ref<Categorie[]>([]);
 
 const MAX_IMAGES = 3;
 const route = useRoute();
@@ -62,6 +68,7 @@ const idProduit = route.params.id ? String(route.params.id) : '';
 const titre = ref('');
 const description = ref('');
 const type = ref('vente');
+const categorie = ref('');
 const prix = ref<string | number>('');
 const stock = ref<string | number>('');
 const disponible = ref(true);
@@ -80,6 +87,7 @@ onMounted(async () => {
       titre.value = p.titre;
       description.value = p.description;
       type.value = p.type;
+      categorie.value = p.categorie;      // AJOUT
       prix.value = p.prix;
       stock.value = p.stock;
       disponible.value = p.disponible;
@@ -123,6 +131,11 @@ async function enregistrer() {
     return;
   }
 
+  if (categorie.value === '') {          // AJOUT
+    erreur.value = 'Choisis une catégorie.';
+    return;
+  }
+
   const prixTexte = String(prix.value).trim();
   const prixNombre = Number(prixTexte);
   if (prixTexte === '' || isNaN(prixNombre) || prixNombre < 0) {
@@ -149,6 +162,7 @@ async function enregistrer() {
       titre: titre.value.trim(),
       description: description.value.trim(),
       type: type.value,
+      categorie: categorie.value,        // CORRIGÉ : .value
       prix: prixNombre,
       stock: stockNombre,
       disponible: disponible.value,

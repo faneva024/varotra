@@ -24,6 +24,16 @@
             {{ f.titre }}
           </button>
         </div>
+        <div class="puces">
+          <button class="puce" :class="{ active: categorieChoisie === '' }"
+            @click="categorieChoisie = ''">
+            Toutes catégories
+          </button>
+          <button v-for="c in categories" :key="c.id" class="puce"
+            :class="{ active: categorieChoisie === c.id }" @click="categorieChoisie = c.id">
+            {{ c.nom }}
+          </button>
+        </div>
       </div>
     </ion-header>
 
@@ -71,11 +81,14 @@ import { add, logOutOutline, searchOutline, imageOutline, bagHandleOutline } fro
 import BarreNavigation from '@/components/BarreNavigation.vue';
 import { utilisateur, role } from '@/services/session';
 import { deconnexion } from '@/services/authService';
-import { Produit, ecouterProduits, formatAriary, messageErreurFirestore } from '@/services/produitService';
+import { Produit ,Categorie,obtenirCategories,ecouterProduits, formatAriary, messageErreurFirestore } from '@/services/produitService';
 
+
+const categories = ref<Categorie[]>([]);
 const router = useRouter();
 const produits = ref<Produit[]>([]);
 const filtre = ref('tous');
+const categorieChoisie = ref(''); 
 const recherche = ref('');
 const chargement = ref(true);
 const erreur = ref('');
@@ -94,16 +107,27 @@ const prenom = computed(() => {
   return nom.split(' ')[0];
 });
 
+function nomCategorie(id: string): string {
+  const c = categories.value.find((x) => x.id === id);
+  return c ? c.nom : '';
+}
+
 const produitsFiltres = computed(() => {
   const mot = recherche.value.trim().toLowerCase();
   return produits.value.filter((p) => {
     if (filtre.value !== 'tous' && p.type !== filtre.value) return false;
+    if (categorieChoisie.value !== '' && p.categorie !== categorieChoisie.value) return false;
     if (mot !== '' && p.titre.toLowerCase().indexOf(mot) < 0) return false;
     return true;
   });
 });
 
-onMounted(() => {
+onMounted(async () => {
+   try {
+    categories.value = await obtenirCategories();
+  } catch (e) {
+    erreur.value = messageErreurFirestore(e);
+  }
   arreter = ecouterProduits(
     (liste) => {
       produits.value = liste;
@@ -183,7 +207,7 @@ async function quitter() {
   color: #1f2937;
 }
 
-.puces { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; }
+.puces + .puces { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
 .puce {
   border: 0;
   padding: 8px 16px;
@@ -248,6 +272,9 @@ async function quitter() {
   overflow: hidden;
   min-height: 38px;
 }
+
+.categorie { margin: 2px 0 0; color: #6b7280; font-size: 12px; font-weight: 600; }
+
 .prix { margin: 6px 0 0; color: #16a34a; font-weight: 800; font-size: 16px; }
 .prix small { color: #6b7280; font-weight: 500; font-size: 12px; }
 .stock { margin: 2px 0 0; color: #9ca3af; font-size: 12px; }

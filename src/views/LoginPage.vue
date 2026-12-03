@@ -159,6 +159,12 @@ async function avecGoogle() {
 
 .champ {
   --background: #ffffff;
+  --background-hover: #ffffff;
+  --background-focused: #ffffff;
+  --color:  #16a34a;
+  --placeholder-color: #6b7280;
+  --placeholder-opacity: 1;
+  --highlight-color-focused: var(--ion-color-primary);
   --border-radius: 14px;
   --padding-start: 14px;
   min-height: 52px;
@@ -166,8 +172,8 @@ async function avecGoogle() {
   box-shadow: 0 1px 4px rgba(16, 24, 40, 0.08);
   border-radius: 14px;
 }
-.champ ion-icon { color: #6b7280; margin-inline-end: 10px; }
-
+.champ ion-icon { color:  #16a34a; margin-inline-end: 10px; }
+.champ ion-button { --color: #6b7280; }
 .erreur {
   margin-bottom: 14px;
   padding: 10px 12px;
