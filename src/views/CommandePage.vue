@@ -51,6 +51,7 @@ import { Produit, obtenirProduit, formatAriary, messageErreurFirestore } from '@
 import {
   creerCommande, calculerNbJours, dateDuJour, messageErreurCommande,
 } from '@/services/commandeService';
+import { utilisateur } from '@/services/session';
 
 const route = useRoute();
 const router = useRouter();
@@ -77,7 +78,15 @@ const total = computed(() => {
 onMounted(async () => {
   try {
     produit.value = await obtenirProduit(idProduit);
-    if (!produit.value) erreur.value = 'Produit introuvable.';
+    if (!produit.value) {
+      erreur.value = 'Produit introuvable.';
+    } else if (produit.value.statutPublication !== 'publiee') {
+      erreur.value = "Ce produit n'est pas encore disponible.";
+      produit.value = null;
+    } else if (utilisateur.value && produit.value.creePar === utilisateur.value.uid) {
+      erreur.value = 'Vous êtes propriétaire de ce produit et ne pouvez pas le commander.';
+      produit.value = null;
+    }
   } catch (e) {
     erreur.value = messageErreurFirestore(e);
   }
@@ -119,6 +128,4 @@ async function envoyer() {
 }
 </script>
 
-<style scoped>
-.champ { margin-bottom: 16px; display: block; }
-</style>
+<style scoped src="../theme/pages/CommandesPage.css"></style>

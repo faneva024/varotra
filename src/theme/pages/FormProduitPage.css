@@ -1,0 +1,94 @@
+.page { padding: 16px 16px 24px; max-width: 640px; margin: 0 auto; }
+
+.carte {
+  padding: 18px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: var(--ion-card-background, var(--ion-item-background, #ffffff));
+  border: 1px solid var(--ion-color-step-100, rgba(128, 128, 128, 0.2));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.carte h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; }
+.carte > :last-child { margin-bottom: 0; }
+
+/* Champs : couleurs issues du thème, donc lisibles en clair comme en sombre */
+.champ {
+  --background: transparent;
+  --color: var(--ion-text-color);
+  --border-color: var(--ion-color-step-300, #b3b3b3);
+  --border-radius: 12px;
+  --highlight-color-focused: var(--ion-color-primary);
+  --placeholder-color: var(--ion-color-step-550, #737373);
+  --placeholder-opacity: 1;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  width: 100%;
+  min-height: 56px;
+  margin-bottom: 14px;
+}
+.champ::part(text) { color: var(--ion-text-color); }
+.champ::part(icon) { color: var(--ion-color-step-550, #737373); opacity: 1; }
+
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.duo .champ { margin-bottom: 0; }
+
+.dispo { width: 100%; min-height: 44px; font-weight: 600; }
+
+/* Photos */
+.compteur { margin-left: 6px; font-size: 13px; font-weight: 500; color: var(--ion-color-step-550, #6b7280); }
+.aide { margin: -8px 0 12px; font-size: 13px; color: var(--ion-color-step-550, #6b7280); }
+
+.vignettes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.vignette {
+  position: relative; aspect-ratio: 1;
+  border-radius: 12px; overflow: hidden;
+  background: var(--ion-color-step-100, #e5e7eb);
+}
+.vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.retirer {
+  position: absolute; top: 6px; right: 6px;
+  width: 26px; height: 26px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: none; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65); color: #ffffff;
+  font-size: 18px; cursor: pointer;
+}
+.mini {
+  position: absolute; left: 6px; bottom: 6px;
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65); color: #ffffff;
+  font-size: 11px; font-weight: 600;
+}
+
+.ajout {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px;
+  border: 2px dashed var(--ion-color-step-300, #b3b3b3);
+  border-radius: 14px;
+  color: var(--ion-color-primary);
+  font-weight: 600; cursor: pointer;
+}
+.ajout ion-icon { font-size: 22px; }
+.ajout.desactive { opacity: 0.45; pointer-events: none; }
+
+/* Messages */
+.erreur {
+  margin-bottom: 14px; padding: 10px 12px; border-radius: 12px;
+  background: #fee2e2; color: #b91c1c; font-size: 14px;
+}
+.info {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 14px; border-radius: 14px;
+  background: var(--ion-color-step-100, #f3f4f6);
+  color: var(--ion-color-step-700, #374151);
+  font-size: 13px; line-height: 1.4;
+}
+.info ion-icon { font-size: 20px; flex-shrink: 0; color: var(--ion-color-primary); }
+
+/* Barre du bouton, fixe en bas */
+.barre {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--ion-card-background, var(--ion-background-color));
+  border-top: 1px solid var(--ion-color-step-100, rgba(128, 128, 128, 0.2));
+}
+.barre ion-button { margin: 0; --border-radius: 12px; }

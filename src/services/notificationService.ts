@@ -9,9 +9,11 @@ import { db } from '@/firebase';
 
 export interface Notif {
   id: string;
+  type: 'commande' | 'commande-recue' | 'publication';
   titre: string;
   message: string;
   commandeId: string;
+  produitId: string;
   creeLe: Date;
   lue: boolean;      // lue par l'utilisateur connecté
 }
@@ -79,9 +81,13 @@ export function demarrerNotifications(estAdmin: boolean, uid: string) {
         const luePar: string[] = data.luePar || [];
         liste.push({
           id: d.id,
+          type: data.type === 'publication'
+            ? 'publication'
+            : data.type === 'commande-recue' ? 'commande-recue' : 'commande',
           titre: data.titre || '',
           message: data.message || '',
           commandeId: data.commandeId || '',
+          produitId: data.produitId || '',
           creeLe: data.creeLe && data.creeLe.toDate ? data.creeLe.toDate() : new Date(),
           lue: luePar.indexOf(uidCourant) >= 0,
         });

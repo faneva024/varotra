@@ -14,12 +14,15 @@ const routes: Array<RouteRecordRaw> = [
   { path: '/', redirect: '/home' },
   { path: '/home', name: 'Home', component: HomePage, meta: { connexionRequise: true } },
   { path: '/login', name: 'Login', component: LoginPage },
-  { path: '/produit/nouveau', component: ProduitFormPage, meta: { connexionRequise: true, adminRequis: true } },
-  { path: '/produit/:id/modifier', component: ProduitFormPage, meta: { connexionRequise: true, adminRequis: true } },
-  { path: '/produit/:id/commander', component: CommandePage, meta: { connexionRequise: true } },
+  { path: '/produit/nouveau', component: ProduitFormPage, meta: { connexionRequise: true, clientRequis: true } },
+  { path: '/produit/:id/modifier', component: ProduitFormPage, meta: { connexionRequise: true, clientRequis: true } },
+  { path: '/produit/:id/commander', component: CommandePage, meta: { connexionRequise: true, clientRequis: true } },
   { path: '/produit/:id', component: ProduitFichePage, meta: { connexionRequise: true } },
-  { path: '/commandes', component: CommandesPage, meta: { connexionRequise: true } },
-  { path: '/ventes', component: VentesPage, meta: { connexionRequise: true, adminRequis: true } },
+  { path: '/ventes', component: () => import('@/views/CommandesPage.vue'), meta: { connexionRequise: true, clientRequis: true } },
+  { path: '/commandes', component: CommandesPage, meta: { connexionRequise: true, clientRequis: true } },
+  { path: '/commandes-recues', redirect: '/ventes' },
+  { path: '/statistiques', component: VentesPage, meta: { connexionRequise: true, clientRequis: true } },
+  { path: '/publications-a-valider', component: () => import('@/views/PublicationsPage.vue'), meta: { connexionRequise: true, adminRequis: true } },
   { path: '/notifications', component: NotificationsPage, meta: { connexionRequise: true } },
 ];
 
@@ -33,6 +36,9 @@ router.beforeEach(async (to) => {
   await authPret;
   if (to.meta.connexionRequise && !utilisateur.value) return '/login';
   if (to.meta.adminRequis && role.value !== 'admin') return '/home';
+  if (to.meta.clientRequis && role.value !== 'client') {
+    return role.value === 'admin' ? '/publications-a-valider' : '/home';
+  }
   if (to.path === '/login' && utilisateur.value) return '/home';
 });
 

@@ -9,11 +9,16 @@ service cloud.firestore {
       return connecte() &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
+    function estClient() {
+      return connecte() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client';
+    }
     function produitValide() {
       let d = request.resource.data;
       return d.titre is string && d.titre.size() > 0 && d.titre.size() <= 100
           && d.description is string && d.description.size() <= 2000
           && d.type in ['vente', 'location']
+          && d.categorie is string
           && d.prix is number && d.prix >= 0
           && d.stock is int && d.stock >= 0
           && d.disponible is bool
@@ -22,7 +27,10 @@ service cloud.firestore {
     function commandeValide() {
       let c = request.resource.data;
       let p = get(/databases/$(database)/documents/produits/$(c.produitId)).data;
-      return c.quantite is int && c.quantite >= 1 && c.quantite <= p.stock
+      return p.statutPublication == 'publiee'
+          && c.vendeurId == p.creePar
+          && c.clientId != p.creePar
+          && c.quantite is int && c.quantite >= 1 && c.quantite <= p.stock
           && p.disponible == true
           && c.type == p.type
           && c.prixUnitaire == p.prix
@@ -35,42 +43,85 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if connecte() && (request.auth.uid == uid || estAdmin());
+      allow read: if connecte() && request.auth.uid == uid;
       allow create: if connecte() && request.auth.uid == uid
                     && request.resource.data.role == 'client';
       allow update: if connecte() && request.auth.uid == uid
                     && request.resource.data.role == resource.data.role;
     }
 
-    match /produits/{id} {
+    match /categorie/{id} {
       allow read: if connecte();
-      allow create, update: if estAdmin() && produitValide();
-      allow delete: if estAdmin();
+      allow write: if false;
+    }
+
+    match /produits/{id} {
+      // Catalogue public, publications du vendeur et file de modération de l'admin.
+      allow read: if resource.data.statutPublication == 'publiee'
+                  || (connecte() && resource.data.creePar == request.auth.uid)
+                  || (estAdmin() && resource.data.statutPublication == 'en_attente');
+
+      // Un vendeur crée toujours une publication "en_attente" à son nom
+      allow create: if estClient()
+                    && request.resource.data.creePar == request.auth.uid
+                    && request.resource.data.statutPublication == 'en_attente'
+                    && produitValide();
+
+      allow update: if estClient() && (
+                      // Le vendeur modifie sa publication : elle repasse en attente
+                      (resource.data.creePar == request.auth.uid
+                        && request.resource.data.creePar == resource.data.creePar
+                        && request.resource.data.statutPublication == 'en_attente'
+                        && produitValide())
+                      ||
+                      // Le vendeur ajuste seulement stock / disponibilité sans revalidation
+                      (resource.data.creePar == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['stock', 'disponible', 'majLe']))
+                    )
+                    || (estAdmin()
+                        && resource.data.statutPublication == 'en_attente'
+                        && resource.data.creePar != request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                             .hasOnly(['statutPublication', 'motifRefus', 'majLe'])
+                        && request.resource.data.statutPublication in ['publiee', 'refusee']);
+
+      allow delete: if estClient() && resource.data.creePar == request.auth.uid;
 
       match /images/{imageId} {
-        allow read: if connecte();
-        allow create, update: if estAdmin()
+        allow read: if get(/databases/$(database)/documents/produits/$(id)).data.statutPublication == 'publiee'
+                    || (connecte() && (get(/databases/$(database)/documents/produits/$(id)).data.creePar == request.auth.uid
+                                       || (estAdmin()
+                                           && get(/databases/$(database)/documents/produits/$(id)).data.statutPublication == 'en_attente')));
+        // getAfter : le produit est écrit dans le même lot que ses images
+        allow create, update: if estClient()
+                              && getAfter(/databases/$(database)/documents/produits/$(id)).data.creePar == request.auth.uid
                               && request.resource.data.contenu is string
                               && request.resource.data.contenu.size() < 600000;
-        allow delete: if estAdmin();
+        allow delete: if estClient()
+                      && get(/databases/$(database)/documents/produits/$(id)).data.creePar == request.auth.uid;
       }
     }
 
     match /commandes/{id} {
-      // Un client lit ses commandes, l'admin lit toutes les commandes
-      allow read: if connecte() && (resource.data.clientId == request.auth.uid || estAdmin());
-      allow create: if connecte()
+      // Un utilisateur ne lit que ses achats et les commandes de ses produits.
+      allow read: if estClient() && (resource.data.clientId == request.auth.uid
+                                     || resource.data.vendeurId == request.auth.uid);
+      allow create: if estClient()
                     && request.resource.data.clientId == request.auth.uid
                     && request.resource.data.statut == 'en_attente'
                     && commandeValide();
-      // Seul l'admin change le statut, et rien d'autre dans la commande
-      allow update: if estAdmin()
+      // Seul le vendeur de la commande peut en faire avancer le statut.
+      allow update: if estClient()
+                    && resource.data.vendeurId == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'majLe'])
-                    && request.resource.data.statut in ['validee', 'refusee', 'terminee'];
+                    && ((resource.data.statut == 'en_attente'
+                         && request.resource.data.statut in ['validee', 'refusee'])
+                        || (resource.data.statut == 'validee'
+                            && request.resource.data.statut == 'terminee'));
     }
 
     match /notifications/{id} {
-      // Un utilisateur lit ses notifications ; un admin lit celles destinées aux admins
       allow read: if connecte()
                   && (resource.data.destinataireId == request.auth.uid
                       || (resource.data.destinataireRole == 'admin' && estAdmin()));
@@ -79,19 +130,38 @@ service cloud.firestore {
                     && request.resource.data.auteurId == request.auth.uid
                     && request.resource.data.luePar.size() == 0
                     && (
-                      // Client : prévient les admins, à propos de SA commande (créée dans le même lot)
+                      // Client : prévient le vendeur du produit commandé.
+                      (request.resource.data.destinataireRole == ''
+                        && request.resource.data.type == 'commande-recue'
+                        && getAfter(/databases/$(database)/documents/commandes/$(request.resource.data.commandeId)).data.clientId == request.auth.uid
+                        && request.resource.data.destinataireId == getAfter(/databases/$(database)/documents/commandes/$(request.resource.data.commandeId)).data.vendeurId)
+                      ||
+                      // Vendeur : prévient le client de la commande
+                      (request.resource.data.destinataireRole == ''
+                        && request.resource.data.type == 'commande'
+                        && get(/databases/$(database)/documents/commandes/$(request.resource.data.commandeId)).data.vendeurId == request.auth.uid
+                        && request.resource.data.destinataireId == get(/databases/$(database)/documents/commandes/$(request.resource.data.commandeId)).data.clientId)
+                      ||
+                      // Client : demande la validation de sa nouvelle publication.
                       (request.resource.data.destinataireRole == 'admin'
                         && request.resource.data.destinataireId == ''
-                        && getAfter(/databases/$(database)/documents/commandes/$(request.resource.data.commandeId)).data.clientId == request.auth.uid)
+                        && request.resource.data.type == 'publication'
+                        && request.resource.data.produitId is string
+                        && getAfter(/databases/$(database)/documents/produits/$(request.resource.data.produitId)).data.creePar == request.auth.uid
+                        && getAfter(/databases/$(database)/documents/produits/$(request.resource.data.produitId)).data.statutPublication == 'en_attente')
                       ||
-                      // Admin : prévient un client précis
+                      // Admin : informe le propriétaire de la décision de modération.
                       (estAdmin()
                         && request.resource.data.destinataireRole == ''
+                        && request.resource.data.type == 'publication'
+                        && request.resource.data.produitId is string
                         && request.resource.data.destinataireId is string
-                        && request.resource.data.destinataireId.size() > 0)
+                        && request.resource.data.destinataireId.size() > 0
+                        && getAfter(/databases/$(database)/documents/produits/$(request.resource.data.produitId)).data.creePar == request.resource.data.destinataireId
+                        && getAfter(/databases/$(database)/documents/produits/$(request.resource.data.produitId)).data.statutPublication == request.resource.data.statutPublication
+                        && request.resource.data.statutPublication in ['publiee', 'refusee'])
                     );
 
-      // Seul le champ "luePar" peut changer (marquer comme lu)
       allow update: if connecte()
                     && (resource.data.destinataireId == request.auth.uid
                         || (resource.data.destinataireRole == 'admin' && estAdmin()))

@@ -65,6 +65,7 @@ export function couleurStatut(s: string): string {
 export function messageErreurCommande(e: any): string {
   const message = e && e.message ? e.message : '';
   if (message.indexOf('STOCK_INSUFFISANT') >= 0) return 'Stock insuffisant pour valider cette commande.';
+  if (message.indexOf('PROPRE_PRODUIT') >= 0) return 'Vous êtes propriétaire de ce produit et ne pouvez pas le commander.';
   if (message.indexOf('PRODUIT_INTROUVABLE') >= 0) return 'Le produit de cette commande n\'existe plus.';
   if (message.indexOf('COMMANDE_INTROUVABLE') >= 0) return 'Commande introuvable.';
   if (message.indexOf('CHANGEMENT_IMPOSSIBLE') >= 0) return 'Ce changement de statut n\'est pas possible.';
@@ -72,6 +73,14 @@ export function messageErreurCommande(e: any): string {
   if (code === 'permission-denied') return 'Action refusée par les règles de sécurité (stock, prix ou rôle incorrect).';
   if (code === 'unavailable') return 'Problème de connexion internet.';
   return 'Une erreur est survenue : ' + (code || message);
+}
+
+export function messageErreurLectureCommandes(e: any): string {
+  const code = e && e.code ? e.code : '';
+  const message = e && e.message ? e.message : '';
+  if (code === 'permission-denied') return 'Accès refusé pour consulter ces commandes.';
+  if (code === 'unavailable') return 'Problème de connexion internet.';
+  return 'Impossible de charger les commandes : ' + (code || message);
 }
 
 // Date du jour au format AAAA-MM-JJ (heure locale)
@@ -92,7 +101,7 @@ export function calculerNbJours(debut: string, fin: string): number {
   return jours;
 }
 
-// Texte de la notification envoyée au client quand l'admin change le statut
+// Texte de la notification envoyée au client quand le vendeur change le statut
 function texteNotificationClient(nouveauStatut: string, type: string, titreProduit: string) {
   if (nouveauStatut === 'validee') {
     return { titre: 'Commande validée', message: 'Ta commande « ' + titreProduit + ' » a été validée.' };
@@ -106,12 +115,13 @@ function texteNotificationClient(nouveauStatut: string, type: string, titreProdu
   return { titre: 'Commande livrée', message: 'Ta commande « ' + titreProduit + ' » est livrée. Merci !' };
 }
 
-// Crée la commande ET la notification pour les admins, dans le même lot
+// Crée la commande ET la notification pour le vendeur, dans le même lot
 export async function creerCommande(
   produit: Produit, quantite: number, dateDebut: string, dateFin: string, nbJours: number
 ): Promise<string> {
   const u = utilisateur.value;
   if (!u) throw new Error('Non connecté');
+  if (produit.creePar === u.uid) throw new Error('PROPRE_PRODUIT');
   const jours = produit.type === 'location' ? nbJours : 1;
   const nomClient = u.displayName || u.email || 'Un client';
 
@@ -121,6 +131,7 @@ export async function creerCommande(
 
   lot.set(refCommande, {
     produitId: produit.id,
+    vendeurId: produit.creePar,
     produitTitre: produit.titre,
     miniature: produit.miniature,
     type: produit.type,
@@ -139,8 +150,9 @@ export async function creerCommande(
   });
 
   lot.set(refNotif, {
-    destinataireRole: 'admin',
-    destinataireId: '',
+    type: 'commande-recue',
+    destinataireRole: '',
+    destinataireId: produit.creePar,
     auteurId: u.uid,
     commandeId: refCommande.id,
     titre: 'Nouvelle commande',
@@ -153,18 +165,16 @@ export async function creerCommande(
   return refCommande.id;
 }
 
-// Admin : toutes les commandes. Client : seulement les siennes.
+// Vendeur : commandes reçues. Client : achats effectués.
 export function ecouterCommandes(
-  estAdmin: boolean, onChange: (liste: Commande[]) => void, onErreur: (e: any) => void
+  mode: 'ventes' | 'achats',
+  uid: string,
+  onChange: (liste: Commande[]) => void,
+  onErreur: (e: any) => void
 ): () => void {
-  const u = utilisateur.value;
-  const uid = u ? u.uid : '';
-  const q = estAdmin
-    ? query(collection(db, 'commandes'), orderBy('creeLe', 'desc'))
-    : query(collection(db, 'commandes'), where('clientId', '==', uid));
-  return onSnapshot(
-    q,
-    (snap) => {
+  const champ = mode === 'ventes' ? 'vendeurId' : 'clientId';
+  const q = query(collection(db, 'commandes'), where(champ, '==', uid));
+  return onSnapshot(q, (snap) => {
       const liste: Commande[] = [];
       snap.forEach((d) => liste.push(versCommande(d.id, d.data())));
       liste.sort((a, b) => b.creeLe.getTime() - a.creeLe.getTime());
@@ -176,8 +186,8 @@ export function ecouterCommandes(
 
 // Change le statut, met le stock à jour ET prévient le client, dans la même transaction
 export async function changerStatut(idCommande: string, nouveauStatut: string) {
-  const admin = utilisateur.value;
-  const adminUid = admin ? admin.uid : '';
+  const acteur = utilisateur.value;
+  const acteurUid = acteur ? acteur.uid : '';
 
   await runTransaction(db, async (transaction) => {
     const refCommande = doc(db, 'commandes', idCommande);
@@ -218,7 +228,8 @@ export async function changerStatut(idCommande: string, nouveauStatut: string) {
     transaction.set(refNotif, {
       destinataireRole: '',
       destinataireId: c.clientId,
-      auteurId: adminUid,
+      type: 'commande',
+      auteurId: acteurUid,
       commandeId: idCommande,
       titre: texte.titre,
       message: texte.message,

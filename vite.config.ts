@@ -6,6 +6,9 @@ import { defineConfig } from 'vitest/config';
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [vue(), legacy()],
+  server: {
+    watch: { ignored: ['**/android/**', '**/ios/**'] },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

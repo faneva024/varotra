@@ -2,7 +2,7 @@
   <ion-page>
     <ion-header class="ion-no-border">
       <div class="hero">
-        <h1>Ventes</h1>
+        <h1>Statistiques de vente</h1>
         <p>Bilan des commandes terminées</p>
       </div>
     </ion-header>
@@ -45,7 +45,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { IonPage, IonHeader, IonContent } from '@ionic/vue';
 import BarreNavigation from '@/components/BarreNavigation.vue';
 import { formatAriary } from '@/services/produitService';
-import { Commande, ecouterCommandes, messageErreurCommande } from '@/services/commandeService';
+import { Commande, ecouterCommandes, messageErreurLectureCommandes } from '@/services/commandeService';
+import { utilisateur } from '@/services/session'; 
 
 const commandes = ref<Commande[]>([]);
 const erreur = ref('');
@@ -71,10 +72,15 @@ const totalLocations = computed(() => {
 });
 
 onMounted(() => {
+  const uid = utilisateur.value ? utilisateur.value.uid : '';
   arreter = ecouterCommandes(
-    true,
-    (liste) => { commandes.value = liste; },
-    (e) => { erreur.value = messageErreurCommande(e); }
+    'ventes',
+    uid,
+    (liste) => {
+      commandes.value = liste;
+      erreur.value = '';
+    },
+    (e) => { erreur.value = messageErreurLectureCommandes(e); }
   );
 });
 
@@ -83,49 +89,4 @@ onUnmounted(() => {
 });
 </script>
 
-<style scoped>
-.hero {
-  background: linear-gradient(160deg, #16a34a 0%, #0f7a37 100%);
-  color: #ffffff;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 22px;
-  border-radius: 0 0 28px 28px;
-}
-.hero h1 { margin: 0; font-size: 24px; font-weight: 800; }
-.hero p { margin: 4px 0 0; opacity: 0.85; font-size: 14px; }
-
-.erreur { padding: 10px 12px; border-radius: 12px; background: #fee2e2; color: #b91c1c; font-size: 14px; margin-bottom: 12px; }
-
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  border-radius: 18px;
-  background: #16a34a;
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
-}
-.stat.location { background: #0d9488; box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3); }
-.stat .etiquette { font-size: 13px; opacity: 0.9; }
-.stat strong { font-size: 19px; }
-.stat small { opacity: 0.85; font-size: 12px; }
-
-h2 { margin: 24px 0 10px; font-size: 17px; font-weight: 700; }
-.vide { color: #9ca3af; }
-.ligne {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 14px;
-  margin-bottom: 10px;
-  box-shadow: 0 2px 10px rgba(16, 24, 40, 0.06);
-}
-.texte h3 { margin: 0; font-size: 15px; font-weight: 700; }
-.texte p { margin: 3px 0 0; font-size: 13px; color: #6b7280; }
-.texte .date { color: #9ca3af; }
-.total { color: #16a34a; font-size: 16px; white-space: nowrap; }
-</style>
+<style scoped src="../theme/pages/CommandesPage.css"></style>
