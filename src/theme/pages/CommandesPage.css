@@ -8,6 +8,7 @@
 .puces::-webkit-scrollbar { display: none; }
 .puce { flex: none; padding: 10px 16px; border: 0; border-radius: 99px; background: var(--encre-2); color: #c3c9d6; font-size: 13px; font-weight: 700; }
 .puce.active { background: var(--accent); color: var(--encre); }
+.statistiques { margin: 8px 0 0; --color: var(--accent); font-weight: 800; text-transform: none; }
 .centre { display: flex; justify-content: center; padding: 40px 0; }
 .vide { text-align: center; padding: 56px 0; color: var(--gris); }
 .vide ion-icon { font-size: 52px; }

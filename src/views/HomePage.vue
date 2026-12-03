@@ -38,13 +38,13 @@
         </button>
       </div>
 
-      <div class="corps" :class="{ admin: role === 'admin' }">
+      <div class="corps" :class="{ vendeur: role === 'client' }">
         <div class="centre" v-if="chargement"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
         <div class="erreur" v-if="erreur" role="alert">{{ erreur }}</div>
 
         <div class="vide" v-if="!chargement && !erreur && produitsFiltres.length === 0">
           <ion-icon :icon="bagHandleOutline"></ion-icon>
-          <p>Aucune voiture trouvée.</p>
+          <p>{{ filtre === 'favoris' ? 'Aucun favori pour le moment.' : 'Aucune voiture trouvée.' }}</p>
         </div>
 
         <div class="grille">
@@ -55,6 +55,14 @@
               <div v-else class="sans-photo"><ion-icon :icon="imageOutline"></ion-icon></div>
               <span class="etiquette" :class="p.type">{{ p.type === 'vente' ? 'Vente' : 'Location' }}</span>
               <span class="rupture" v-if="!p.disponible || p.stock <= 0">Indisponible</span>
+              <button v-if="utilisateur" type="button" class="favori"
+                :class="{ actif: favorisIds.includes(p.id) }"
+                :aria-label="favorisIds.includes(p.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+                :aria-pressed="favorisIds.includes(p.id)"
+                :disabled="idFavoriEnCours === p.id"
+                @click.stop="basculerFavori(p.id)" @keyup.enter.stop="$event.stopPropagation()">
+                <ion-icon :icon="favorisIds.includes(p.id) ? heart : heartOutline" aria-hidden="true"></ion-icon>
+              </button>
             </div>
             <div class="infos">
               <h3>{{ p.titre }}</h3>
@@ -67,8 +75,8 @@
         </div>
       </div>
 
-      <ion-fab slot="fixed" vertical="bottom" horizontal="end" v-if="role === 'admin'">
-        <ion-fab-button aria-label="Ajouter une voiture" @click="router.push('/produit/nouveau')">
+      <ion-fab slot="fixed" vertical="bottom" horizontal="end" v-if="role === 'client'">
+        <ion-fab-button aria-label="Ajouter un produit" @click="router.push('/produit/nouveau')">
           <ion-icon :icon="add"></ion-icon>
         </ion-fab-button>
       </ion-fab>
@@ -119,7 +127,7 @@
 .puce.active { background: var(--encre); border-color: var(--encre); color: #fff; }
 
 .corps { padding: 14px 20px 24px; }
-.corps.admin { padding-bottom: 96px; }
+.corps.vendeur { padding-bottom: 96px; }
 .centre { display: flex; justify-content: center; padding: 40px 0; }
 .vide { text-align: center; padding: 56px 0; color: var(--gris); }
 .vide ion-icon { font-size: 52px; }
@@ -137,6 +145,14 @@
 .etiquette.vente { background: var(--encre); color: #fff; }
 .etiquette.location { background: var(--accent); color: var(--encre); }
 .rupture { right: 12px; bottom: 12px; background: #fff; color: var(--danger); }
+.favori {
+  position: absolute; top: 12px; right: 12px; z-index: 1;
+  width: 40px; height: 40px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: rgba(16, 19, 26, 0.62);
+  color: #fff; font-size: 21px; cursor: pointer;
+}
+.favori.actif { color: #ef4444; }
+.favori:disabled { opacity: .6; cursor: default; }
 
 .infos { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 12px 8px 8px; }
 .infos h3 { grid-column: 1 / -1; margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
@@ -154,11 +170,12 @@ ion-fab-button { --background: var(--accent); --background-activated: #b4db45; -
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonPage, IonHeader, IonContent, IonIcon, IonFab, IonFabButton, IonSpinner } from '@ionic/vue';
-import { add, logOutOutline, searchOutline, imageOutline, bagHandleOutline } from 'ionicons/icons';
+import { add, logOutOutline, searchOutline, imageOutline, bagHandleOutline, heart, heartOutline } from 'ionicons/icons';
 import BarreNavigation from '@/components/BarreNavigation.vue';
 import { utilisateur, role } from '@/services/session';
 import { deconnexion } from '@/services/authService';
 import { Produit ,Categorie,obtenirCategories,ecouterProduits, formatAriary, messageErreurFirestore } from '@/services/produitService';
+import { basculerFavori as basculerFavoriFirestore, ecouterFavoris } from '@/services/favorisService';
 
 
 const categories = ref<Categorie[]>([]);
@@ -167,15 +184,22 @@ const produits = ref<Produit[]>([]);
 const filtre = ref('tous');
 const categorieChoisie = ref(''); 
 const recherche = ref('');
+const favorisIds = ref<string[]>([]);
+const idFavoriEnCours = ref('');
 const chargement = ref(true);
 const erreur = ref('');
 let arreter: (() => void) | null = null;
+let arreterFavoris: (() => void) | null = null;
 
-const filtres = [
+const filtres = computed(() => {
+  const liste = [
   { valeur: 'tous', titre: 'Tous' },
   { valeur: 'vente', titre: 'Vente' },
   { valeur: 'location', titre: 'Location' },
-];
+  { valeur: 'favoris', titre: 'Mes favoris' },
+  ];
+  return liste;
+});
 
 const prenom = computed(() => {
   const u = utilisateur.value;
@@ -192,7 +216,8 @@ function nomCategorie(id: string): string {
 const produitsFiltres = computed(() => {
   const mot = recherche.value.trim().toLowerCase();
   return produits.value.filter((p) => {
-    if (filtre.value !== 'tous' && p.type !== filtre.value) return false;
+    if (filtre.value === 'favoris' && !favorisIds.value.includes(p.id)) return false;
+    if ((filtre.value === 'vente' || filtre.value === 'location') && p.type !== filtre.value) return false;
     if (categorieChoisie.value !== '' && p.categorie !== categorieChoisie.value) return false;
     if (mot !== '' && p.titre.toLowerCase().indexOf(mot) < 0) return false;
     return true;
@@ -215,14 +240,36 @@ onMounted(async () => {
       chargement.value = false;
     }
   );
+  if (utilisateur.value) {
+    arreterFavoris = ecouterFavoris(
+      utilisateur.value.uid,
+      (ids) => { favorisIds.value = ids; },
+      (e) => { erreur.value = messageErreurFirestore(e); }
+    );
+  }
 });
 
 onUnmounted(() => {
   if (arreter) arreter();
+  if (arreterFavoris) arreterFavoris();
 });
 
 function ouvrir(id: string) {
   router.push('/produit/' + id);
+}
+
+async function basculerFavori(id: string) {
+  const uid = utilisateur.value ? utilisateur.value.uid : '';
+  if (!uid || idFavoriEnCours.value !== '') return;
+  erreur.value = '';
+  idFavoriEnCours.value = id;
+  try {
+    await basculerFavoriFirestore(uid, id, favorisIds.value.includes(id));
+  } catch (e) {
+    erreur.value = messageErreurFirestore(e);
+  } finally {
+    idFavoriEnCours.value = '';
+  }
 }
 
 async function quitter() {

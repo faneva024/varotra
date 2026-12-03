@@ -9,12 +9,17 @@
             {{ f.titre }}
           </button>
         </div>
+        <ion-button v-if="mode === 'ventes'" class="statistiques" fill="clear"
+          @click="router.push('/statistiques')">
+          Voir mes statistiques
+        </ion-button>
       </div>
     </ion-header>
 
     <ion-content class="ion-padding">
       <div class="centre" v-if="chargement"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
-      <div class="erreur" v-if="erreur">{{ erreur }}</div>
+      <div class="erreur" v-if="erreurLecture">{{ erreurLecture }}</div>
+      <div class="erreur" v-if="erreurAction">{{ erreurAction }}</div>
 
       <div class="vide" v-if="!chargement && !erreur && commandesFiltrees.length === 0">
         <ion-icon :icon="receiptOutline"></ion-icon>
@@ -65,7 +70,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { IonPage, IonHeader, IonContent, IonButton, IonIcon, IonSpinner } from '@ionic/vue';
 import { receiptOutline, imageOutline } from 'ionicons/icons';
 import BarreNavigation from '@/components/BarreNavigation.vue';
@@ -73,15 +78,20 @@ import { utilisateur } from '@/services/session';
 import { formatAriary } from '@/services/produitService';
 import {
   Commande, ecouterCommandes, changerStatut, libelleStatut, messageErreurCommande,
+  messageErreurLectureCommandes,
 } from '@/services/commandeService';
 
 const route = useRoute();
+const router = useRouter();
 // /ventes : commandes reçues en tant que vendeur ; /commandes : mes achats
-const mode: 'ventes' | 'achats' = route.path.startsWith('/commandes-recues') ? 'ventes' : 'achats';
+const mode: 'ventes' | 'achats' = route.path.startsWith('/ventes') || route.path.startsWith('/commandes-recues')
+  ? 'ventes'
+  : 'achats';
 const commandes = ref<Commande[]>([]);
 const filtre = ref('tous');
 const chargement = ref(true);
-const erreur = ref('');
+const erreurLecture = ref('');
+const erreurAction = ref('');
 const idEnCours = ref('');
 let arreter: (() => void) | null = null;
 
@@ -105,10 +115,11 @@ onMounted(() => {
     uid,
     (liste) => {
       commandes.value = liste;
+      erreurLecture.value = '';
       chargement.value = false;
     },
     (e) => {
-      erreur.value = messageErreurCommande(e);
+      erreurLecture.value = messageErreurLectureCommandes(e);
       chargement.value = false;
     }
   );
@@ -119,12 +130,12 @@ onUnmounted(() => {
 });
 
 async function changer(c: Commande, statut: string) {
-  erreur.value = '';
+  erreurAction.value = '';
   idEnCours.value = c.id;
   try {
     await changerStatut(c.id, statut);
   } catch (e) {
-    erreur.value = messageErreurCommande(e);
+    erreurAction.value = messageErreurCommande(e);
   }
   idEnCours.value = '';
 }

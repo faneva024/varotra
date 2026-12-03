@@ -2,7 +2,7 @@
   <ion-page>
     <ion-header class="ion-no-border">
       <div class="hero">
-        <h1>Ventes</h1>
+        <h1>Statistiques de vente</h1>
         <p>Bilan des commandes terminées</p>
       </div>
     </ion-header>
@@ -45,7 +45,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { IonPage, IonHeader, IonContent } from '@ionic/vue';
 import BarreNavigation from '@/components/BarreNavigation.vue';
 import { formatAriary } from '@/services/produitService';
-import { Commande, ecouterCommandes, messageErreurCommande } from '@/services/commandeService';
+import { Commande, ecouterCommandes, messageErreurLectureCommandes } from '@/services/commandeService';
 import { utilisateur } from '@/services/session'; 
 
 const commandes = ref<Commande[]>([]);
@@ -76,8 +76,11 @@ onMounted(() => {
   arreter = ecouterCommandes(
     'ventes',
     uid,
-    (liste) => { commandes.value = liste; },
-    (e) => { erreur.value = messageErreurCommande(e); }
+    (liste) => {
+      commandes.value = liste;
+      erreur.value = '';
+    },
+    (e) => { erreur.value = messageErreurLectureCommandes(e); }
   );
 });
 

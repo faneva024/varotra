@@ -86,11 +86,11 @@ import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonButton,
-  IonContent, IonInput, IonTextarea, IonSelect, IonSelectOption, IonCheckbox, IonText,
+  IonContent, IonFooter, IonIcon, IonInput, IonTextarea, IonSelect, IonSelectOption, IonCheckbox,
 } from '@ionic/vue';
 import { reduireImage, reduireDepuisSource } from '@/services/imageService';
 import {
-  obtenirProduit,Categorie, obtenirImages, creerProduit, modifierProduit, messageErreurFirestore,
+  Categorie, obtenirCategories, obtenirProduit, obtenirImages, creerProduit, modifierProduit, messageErreurFirestore,
 } from '@/services/produitService';
 import { closeOutline, imagesOutline, informationCircleOutline } from 'ionicons/icons';
 
@@ -116,19 +116,21 @@ const erreur = ref('');
 const chargement = ref(false);
 
 onMounted(async () => {
-  if (idProduit === '') return;
-  chargement.value = true;
+  if (idProduit !== '') chargement.value = true;
   try {
+    categories.value = await obtenirCategories();
+    if (idProduit === '') return;
+
     const p = await obtenirProduit(idProduit);
     if (!p) {
-  erreur.value = 'Produit introuvable.';
-} else if (role.value !== 'admin' && p.creePar !== (utilisateur.value ? utilisateur.value.uid : '')) {
-  erreur.value = "Tu ne peux modifier que tes propres publications.";
-}  else {
+      erreur.value = 'Produit introuvable.';
+    } else if (role.value !== 'admin' && p.creePar !== (utilisateur.value ? utilisateur.value.uid : '')) {
+      erreur.value = "Tu ne peux modifier que tes propres publications.";
+    } else {
       titre.value = p.titre;
       description.value = p.description;
       type.value = p.type;
-      categorie.value = p.categorie;      // AJOUT
+      categorie.value = p.categorie;
       prix.value = p.prix;
       stock.value = p.stock;
       disponible.value = p.disponible;
@@ -136,8 +138,9 @@ onMounted(async () => {
     }
   } catch (e) {
     erreur.value = messageErreurFirestore(e);
+  } finally {
+    chargement.value = false;
   }
-  chargement.value = false;
 });
 
 async function choisirImages(event: Event) {

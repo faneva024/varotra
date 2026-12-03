@@ -44,12 +44,19 @@ import BarreNavigation from '@/components/BarreNavigation.vue';
 import {
   Notif, notifications, nbNonLues, marquerLue, marquerToutesLues,
 } from '@/services/notificationService';
+import { role } from '@/services/session';
 
 const router = useRouter();
 
 async function ouvrir(n: Notif) {
   await marquerLue(n.id);
-  router.push('/commandes');
+  if (n.type === 'publication') {
+    router.push(role.value === 'admin'
+      ? '/publications-a-valider'
+      : '/produit/' + n.produitId);
+    return;
+  }
+  router.push(n.type === 'commande-recue' ? '/ventes' : '/commandes');
 }
 
 async function toutLire() {

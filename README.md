@@ -6,7 +6,7 @@ Ce README décrit, étape par étape, tout ce qui a été fait **de la création
 
 - Projet Firebase : `varotra-82c1f`
 - Dossier local : `D:\FANEVA\S5\Dev\varotra`
-- Rôles : `client` (par défaut) et `admin` (attribué à la main)
+- Rôles : `client` (vendeur et acheteur, par défaut) et `admin` (modération des publications)
 
 ---
 
@@ -197,38 +197,15 @@ Si `undefined` s'affiche, le `.env` n'est pas lu : vérifier son nom exact (sans
 
 ## 9. Règles de sécurité Firestore et déploiement
 
-### 9.1 Fichier `firestore.rules` (à la racine)
+### 9.1 Règles de rôles
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
+Le fichier [`firestore.rules`](./firestore.rules) est la référence pour les permissions ; ne le remplace pas par un ancien exemple simplifié.
 
-    function connecte() {
-      return request.auth != null;
-    }
-    function estAdmin() {
-      return connecte() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
-
-    match /users/{uid} {
-      allow read: if connecte() && (request.auth.uid == uid || estAdmin());
-      // On ne peut créer que son propre profil, avec le rôle "client"
-      allow create: if connecte() && request.auth.uid == uid
-                    && request.resource.data.role == 'client';
-      // On peut modifier son profil, mais jamais son rôle
-      allow update: if connecte() && request.auth.uid == uid
-                    && request.resource.data.role == resource.data.role;
-    }
-
-    match /produits/{id} {
-      allow read: if connecte();
-      allow write: if estAdmin();
-    }
-  }
-}
-```
+- Un `client` peut publier un produit (vente ou location), gérer ses propres publications, acheter chez un autre vendeur et traiter les commandes reçues pour ses produits.
+- Un client peut ajouter des produits à ses favoris et les retrouver avec le filtre « Mes favoris ».
+- Un client ne peut ni acheter son propre produit, ni consulter/modifier les commandes d'autres utilisateurs.
+- Un `admin` peut consulter les publications en attente, puis les valider ou les refuser. Il ne gère pas les ventes, les commandes ou les produits.
+- Toute modification d'une publication par son propriétaire la remet en attente de validation.
 
 ### 9.2 Fichier `firebase.json` (à la racine)
 
@@ -270,7 +247,7 @@ for ($i = 1; $i -le 5; $i++) {
 }
 
 
-<!-- Creer un user avec role admin -->
+<!-- Créer un utilisateur avec le rôle admin -->
 Méthode (à répéter pour chaque nouvel admin)
 - Créer le compte. Dans l'application, la personne clique sur Créer un compte et s'inscrit. Elle est client par défaut.
 ¨https://console.firebase.google.com/project/varotra-82c1f/overview.¨
@@ -278,7 +255,7 @@ Méthode (à répéter pour chaque nouvel admin)
 - Console Firebase, Firestore Database, onglet Données, collection users.
 - Ouvre le document de cette personne. Son identifiant est son UID. Pour le retrouver : Authentication, onglet Utilisateurs, colonne UID de la bonne adresse email. Tu peux aussi reconnaître le document au champ email.
 - Clique sur le crayon à côté du champ role, remplace client par admin, puis Mettre à jour. Écris exactement admin, en minuscules et sans espace.
-- La personne recharge la page ou se déconnecte puis se reconnecte. Le rôle est lu au démarrage de l'application, donc le changement n'est pas immédiat sans cela. Le bouton + et les boutons Modifier et Supprimer apparaissent.
+- La personne recharge la page ou se déconnecte puis se reconnecte. Le rôle est lu au démarrage de l'application. L'admin retrouve alors la file « À valider » pour accepter ou refuser les publications.
 
 ## Lancer le projet: 
 `ionic serve`

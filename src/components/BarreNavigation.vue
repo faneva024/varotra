@@ -23,7 +23,7 @@ import {
   home, homeOutline,
   receipt, receiptOutline,
   notifications as notificationsPleine, notificationsOutline,
-  statsChart, statsChartOutline,
+  statsChart, statsChartOutline, timeOutline,
 } from 'ionicons/icons';
 import { role } from '@/services/session';
 import { nbNonLues } from '@/services/notificationService';
@@ -34,17 +34,24 @@ const ionRouter = useIonRouter();
 const onglets = computed(() => {
   const liste = [
     { chemin: '/home', titre: 'Accueil', icone: homeOutline, iconePleine: home },
-    { chemin: '/commandes', titre: 'Commandes', icone: receiptOutline, iconePleine: receipt },
     { chemin: '/notifications', titre: 'Alertes', icone: notificationsOutline, iconePleine: notificationsPleine },
   ];
-  if (role.value === 'admin') {
+  if (role.value === 'client') {
+    liste.splice(1, 0, { chemin: '/commandes', titre: 'Achats', icone: receiptOutline, iconePleine: receipt });
     liste.push({ chemin: '/ventes', titre: 'Ventes', icone: statsChartOutline, iconePleine: statsChart });
+  } else if (role.value === 'admin') {
+    liste.push({
+      chemin: '/publications-a-valider',
+      titre: 'À valider',
+      icone: timeOutline,
+      iconePleine: timeOutline,
+    });
   }
   return liste;
 });
 
 function estActif(chemin: string): boolean {
-  return route.path === chemin;
+  return route.path === chemin || (chemin === '/ventes' && route.path === '/statistiques');
 }
 
 function aller(chemin: string) {

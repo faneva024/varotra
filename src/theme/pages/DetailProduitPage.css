@@ -1,90 +1,302 @@
-.transparente { --background: transparent; --border-width: 0; }
+.fiche-page {
+  background: var(--toile);
+}
 
-.centre { display: flex; justify-content: center; padding: 40px 0; }
+.entete {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+}
+
+.transparente {
+  --background: transparent;
+  --border-width: 0;
+  --color: #fff;
+  --min-height: 64px;
+  --padding-start: 16px;
+}
+
+.retour {
+  --color: #fff;
+  --background: rgba(16, 19, 26, 0.72);
+  --border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+
+.fiche-page ion-content {
+  --background: var(--toile);
+}
+
+.centre {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
 .erreur {
-  margin: 16px; padding: 10px 12px; border-radius: 12px;
-  background: #fee2e2; color: #b91c1c; font-size: 14px;
+  margin: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fdecec;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-/* Galerie */
-.galerie-zone { position: relative; background: var(--ion-color-step-100, #e5e7eb); }
+.galerie-zone {
+  position: relative;
+  overflow: hidden;
+  background: var(--encre);
+}
+
 .galerie {
-  display: flex; overflow-x: auto;
-  scroll-snap-type: x mandatory; scrollbar-width: none;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
-.galerie::-webkit-scrollbar { display: none; }
+
+.galerie::-webkit-scrollbar {
+  display: none;
+}
+
+.navigation-image {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: rgba(16, 19, 26, 0.72);
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.navigation-image:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.navigation-image.precedente {
+  left: 14px;
+}
+
+.navigation-image.suivante {
+  right: 14px;
+}
+
 .galerie img {
-  flex: 0 0 100%; width: 100%; height: 300px;
-  object-fit: cover; scroll-snap-align: center;
+  flex: 0 0 100%;
+  width: 100%;
+  height: min(58vh, 460px);
+  min-height: 300px;
+  object-fit: cover;
+  scroll-snap-align: center;
 }
+
 .sans-photo {
-  flex: 0 0 100%; height: 300px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 64px; color: var(--ion-color-step-400, #9ca3af);
+  display: flex;
+  flex: 0 0 100%;
+  min-height: 300px;
+  height: min(58vh, 460px);
+  align-items: center;
+  justify-content: center;
+  color: #aab1c0;
+  font-size: 64px;
 }
+
 .points {
-  position: absolute; bottom: 12px; left: 0; right: 0;
-  display: flex; justify-content: center; gap: 6px;
+  position: absolute;
+  right: 0;
+  bottom: 42px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
 }
+
 .point {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6); transition: all 0.2s;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.6);
+  transition: all 0.2s;
 }
-.point.actif { width: 20px; border-radius: 4px; background: #ffffff; }
 
-/* Contenu en cartes */
-.feuille { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-
-.carte {
-  padding: 18px;
-  border-radius: 18px;
-  background: var(--ion-card-background, var(--ion-item-background, #ffffff));
-  border: 1px solid var(--ion-color-step-100, rgba(128, 128, 128, 0.2));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+.point.actif {
+  width: 20px;
+  background: var(--accent);
 }
-.carte h1 { margin: 10px 0 6px; font-size: 22px; font-weight: 800; line-height: 1.25; }
-.carte h2 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
 
-.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.feuille {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 240px;
+  margin-top: -26px;
+  padding: 24px 22px 32px;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .etiquette {
-  padding: 4px 12px; border-radius: 999px;
-  font-size: 12px; font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 800;
 }
-.etiquette.vente { background: rgba(22, 163, 74, 0.15); color: #16a34a; }
-.etiquette.location { background: rgba(37, 99, 235, 0.15); color: #2563eb; }
-.etiquette.indispo { background: rgba(220, 38, 38, 0.15); color: #dc2626; }
 
-.prix { margin: 0 0 12px; font-size: 26px; font-weight: 800; color: var(--ion-color-primary); }
-.prix small { font-size: 14px; font-weight: 500; color: var(--ion-color-step-550, #6b7280); }
+.etiquette.vente {
+  background: var(--encre);
+  color: #fff;
+}
+
+.etiquette.location {
+  background: var(--accent);
+  color: var(--encre);
+}
+
+.etiquette.indispo {
+  background: #fdecec;
+  color: var(--danger);
+}
+
+.feuille h1 {
+  margin: 0;
+  color: var(--texte);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+
+.prix {
+  margin: 0;
+  color: var(--encre);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.prix small {
+  color: var(--gris);
+  font-size: 14px;
+  font-weight: 600;
+}
 
 .stock {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 12px; border-radius: 12px;
-  background: var(--ion-color-step-100, #f3f4f6);
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 9px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: var(--toile);
+  color: var(--texte);
   font-size: 14px;
+  font-weight: 600;
 }
-.stock ion-icon { font-size: 18px; color: var(--ion-color-primary); }
+
+.stock ion-icon {
+  color: var(--encre);
+  font-size: 18px;
+}
+
+.proprietaire {
+  align-self: flex-start;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--encre);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.feuille h2 {
+  margin: 8px 0 -8px;
+  color: var(--texte);
+  font-size: 17px;
+  font-weight: 800;
+}
 
 .description {
-  margin: 0; line-height: 1.6; white-space: pre-line;
-  color: var(--ion-color-step-700, #374151);
+  margin: 0;
+  color: var(--gris);
+  line-height: 1.7;
+  white-space: pre-line;
 }
 
-/* Bandeau d'état de la publication */
 .bandeau {
-  display: flex; gap: 12px; align-items: flex-start;
-  padding: 12px 14px; border-radius: 14px; font-size: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 13px;
 }
-.bandeau ion-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
-.bandeau p { margin: 2px 0 0; opacity: 0.9; }
-.bandeau.en_attente { background: rgba(245, 158, 11, 0.16); color: #b45309; }
-.bandeau.refusee { background: rgba(220, 38, 38, 0.14); color: #dc2626; }
 
-/* Barre d'actions fixe en bas */
-.actions {
-  display: flex; gap: 10px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--ion-card-background, var(--ion-background-color));
-  border-top: 1px solid var(--ion-color-step-100, rgba(128, 128, 128, 0.2));
+.bandeau ion-icon {
+  flex: none;
+  margin-top: 2px;
+  font-size: 20px;
 }
-.actions ion-button { flex: 1; margin: 0; --border-radius: 12px; min-height: 48px; }
+
+.bandeau p {
+  margin: 3px 0 0;
+  line-height: 1.5;
+}
+
+.bandeau.en_attente {
+  background: #fff1cc;
+  color: #7a5200;
+}
+
+.bandeau.refusee {
+  background: #fdecec;
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bord);
+  background: var(--surface);
+}
+
+.actions ion-button {
+  flex: 1;
+  min-height: 52px;
+  margin: 0;
+  --border-radius: 16px;
+  font-weight: 800;
+  text-transform: none;
+}
+
+.actions ion-button.plein {
+  --background: var(--accent);
+  --background-activated: #b4db45;
+  --background-hover: #bde54d;
+  --color: var(--encre);
+  --box-shadow: none;
+}
+
+.actions ion-button[fill='outline'] {
+  --border-color: var(--encre);
+  --color: var(--encre);
+}

@@ -1,6 +1,6 @@
 import {
-  collection, doc, getDoc, getDocs, onSnapshot, orderBy, query,
-  serverTimestamp, writeBatch,updateDoc ,where
+  collection, doc, getDoc, getDocs, onSnapshot, orderBy, or, query,
+  serverTimestamp, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { utilisateur } from '@/services/session';
@@ -51,6 +51,21 @@ export async function obtenirCategories(): Promise<Categorie[]> {
   return liste;
 }
 
+function notificationPublication(produitId: string, auteurId: string, titre: string) {
+  return {
+    type: 'publication',
+    produitId: produitId,
+    commandeId: '',
+    destinataireRole: 'admin',
+    destinataireId: '',
+    auteurId: auteurId,
+    titre: 'Publication à valider',
+    message: 'Une publication est en attente : ' + titre,
+    luePar: [],
+    creeLe: serverTimestamp(),
+  };
+}
+
 function versProduit(id: string, d: any): Produit {
   return {
     id: id,
@@ -76,20 +91,37 @@ export function formatAriary(montant: number): string {
 
 export function messageErreurFirestore(e: any): string {
   const code = e && e.code ? e.code : '';
-  if (code === 'permission-denied') return "Action refusée : il faut être admin (ou les règles ne sont pas déployées).";
+  const message = e && e.message ? String(e.message) : '';
+  if (message === 'PUBLICATION_INTROUVABLE') return 'Cette publication n’existe plus.';
+  if (message === 'PUBLICATION_DEJA_TRAITEE') return 'Cette publication a déjà été traitée.';
+  if (message === 'PUBLICATION_PROPRE') return 'Tu ne peux pas valider ta propre publication.';
+  if (code === 'permission-denied') return "Action refusée : vérifie tes droits ou les règles Firestore.";
   if (code === 'unavailable') return 'Problème de connexion internet.';
-  return 'Une erreur est survenue : ' + code + ' — ' + (e && e.message ? e.message : '');
+  return 'Une erreur est survenue : ' + code + (message ? ' — ' + message : '');
 }
 
 // Liste en temps réel : appelle onChange à chaque modification.
 // Renvoie une fonction pour arrêter l'écoute.
 export function ecouterProduits(onChange: (liste: Produit[]) => void, onErreur: (e: any) => void): () => void {
-  const q = query(collection(db, 'produits'), orderBy('creeLe', 'desc'));
+  const u = utilisateur.value;
+  if (!u) {
+    onErreur(new Error('Non connecté'));
+    return () => {};
+  }
+  const q = query(
+    collection(db, 'produits'),
+    or(
+      where('statutPublication', '==', 'publiee'),
+      where('creePar', '==', u.uid)
+    )
+  );
   return onSnapshot(
     q,
     (snap) => {
-      const liste: Produit[] = [];
-      snap.forEach((d) => liste.push(versProduit(d.id, d.data())));
+      const liste = snap.docs
+        .slice()
+        .sort((a, b) => (b.data().creeLe?.toMillis?.() || 0) - (a.data().creeLe?.toMillis?.() || 0))
+        .map((d) => versProduit(d.id, d.data()));
       onChange(liste);
     },
     onErreur
@@ -113,7 +145,11 @@ export async function obtenirImages(id: string): Promise<string[]> {
 export type StatutPublication = 'en_attente' | 'publiee' | 'refusee';
 
 export async function creerProduit(donnees: DonneesProduit, images: string[], miniature: string): Promise<string> {
+  const auteur = utilisateur.value;
+  if (!auteur) throw new Error('Non connecté');
+
   const refProduit = doc(collection(db, 'produits'));
+  const refNotification = doc(collection(db, 'notifications'));
   const lot = writeBatch(db);
   lot.set(refProduit, {
     titre: donnees.titre,
@@ -125,7 +161,7 @@ export async function creerProduit(donnees: DonneesProduit, images: string[], mi
     disponible: donnees.disponible,
     miniature: miniature,
     nbImages: images.length,
-    creePar: utilisateur.value ? utilisateur.value.uid : '',
+    creePar: auteur.uid,
     statutPublication: 'en_attente',         // AJOUT : toujours en attente au départ
     motifRefus: '',
     creeLe: serverTimestamp(),
@@ -135,13 +171,18 @@ export async function creerProduit(donnees: DonneesProduit, images: string[], mi
     const refImage = doc(collection(db, 'produits', refProduit.id, 'images'));
     lot.set(refImage, { contenu: images[i], ordre: i });
   }
+  lot.set(refNotification, notificationPublication(refProduit.id, auteur.uid, donnees.titre));
   await lot.commit();
   return refProduit.id;
 }
 
 // Remplace les données ET toutes les images par celles fournies
 export async function modifierProduit(id: string, donnees: DonneesProduit, images: string[], miniature: string) {
+  const auteur = utilisateur.value;
+  if (!auteur) throw new Error('Non connecté');
+
   const refProduit = doc(db, 'produits', id);
+  const refNotification = doc(collection(db, 'notifications'));
   const anciennes = await getDocs(collection(db, 'produits', id, 'images'));
   const lot = writeBatch(db);
   lot.update(refProduit, {
@@ -163,6 +204,7 @@ export async function modifierProduit(id: string, donnees: DonneesProduit, image
     const refImage = doc(collection(db, 'produits', id, 'images'));
     lot.set(refImage, { contenu: images[i], ordre: i });
   }
+  lot.set(refNotification, notificationPublication(id, auteur.uid, donnees.titre));
   await lot.commit();
 }
 
@@ -176,18 +218,57 @@ export async function supprimerProduit(id: string) {
 }
 
 // Pour l'admin : valider ou refuser une publication
-export async function changerStatutPublication(id: string, statut: StatutPublication, motif = '') {
-  await updateDoc(doc(db, 'produits', id), {
+export async function changerStatutPublication(id: string, statut: 'publiee' | 'refusee', motif = '') {
+  const auteur = utilisateur.value;
+  if (!auteur) throw new Error('Non connecté');
+
+  const refProduit = doc(db, 'produits', id);
+  const snap = await getDoc(refProduit);
+  if (!snap.exists()) throw new Error('PUBLICATION_INTROUVABLE');
+
+  const produit = versProduit(snap.id, snap.data());
+  if (produit.creePar === auteur.uid) {
+    throw new Error('PUBLICATION_PROPRE');
+  }
+  if (produit.statutPublication !== 'en_attente') {
+    throw new Error('PUBLICATION_DEJA_TRAITEE');
+  }
+
+  const lot = writeBatch(db);
+  lot.update(refProduit, {
     statutPublication: statut,
-    motifRefus: motif,
+    motifRefus: statut === 'refusee' ? motif : '',
     majLe: serverTimestamp(),
   });
+  if (produit.creePar) {
+    const refNotification = doc(collection(db, 'notifications'));
+    lot.set(refNotification, {
+      type: 'publication',
+      produitId: id,
+      statutPublication: statut,
+      commandeId: '',
+      destinataireRole: '',
+      destinataireId: produit.creePar,
+      auteurId: auteur.uid,
+      titre: statut === 'publiee' ? 'Publication validée' : 'Publication refusée',
+      message: statut === 'publiee'
+        ? 'Ta publication « ' + produit.titre + ' » est maintenant visible.'
+        : 'Ta publication « ' + produit.titre + ' » a été refusée.' + (motif ? ' Motif : ' + motif : ''),
+      luePar: [],
+      creeLe: serverTimestamp(),
+    });
+  }
+  await lot.commit();
 }
 
 // Pour l'admin : la file de validation
-export async function listerEnAttente() {
+export async function listerEnAttente(): Promise<Produit[]> {
   const q = query(collection(db, 'produits'), where('statutPublication', '==', 'en_attente'));
-  return await getDocs(q);
+  const snap = await getDocs(q);
+  const uidAdmin = utilisateur.value ? utilisateur.value.uid : '';
+  return snap.docs
+    .map((d) => versProduit(d.id, d.data()))
+    .filter((produit) => produit.creePar !== uidAdmin);
 }
 
 // Pour le vendeur : ses propres publications, quel que soit leur statut

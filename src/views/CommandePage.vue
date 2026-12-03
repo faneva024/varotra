@@ -84,7 +84,7 @@ onMounted(async () => {
       erreur.value = "Ce produit n'est pas encore disponible.";
       produit.value = null;
     } else if (utilisateur.value && produit.value.creePar === utilisateur.value.uid) {
-      erreur.value = 'Tu ne peux pas commander ta propre publication.';
+      erreur.value = 'Vous êtes propriétaire de ce produit et ne pouvez pas le commander.';
       produit.value = null;
     }
   } catch (e) {
