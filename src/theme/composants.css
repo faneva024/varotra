@@ -1,0 +1,45 @@
+/* src/theme/composants.css : à importer dans main.ts juste après theme.css */
+
+/* En-têtes avec ion-toolbar */
+ion-header ion-toolbar:not(.transparente) {
+  --background: var(--encre);
+  --color: #fff;
+  --border-width: 0;
+  --min-height: 64px;
+}
+ion-header ion-toolbar:not(.transparente) ion-back-button { --color: #fff; }
+ion-toolbar ion-title { font-size: 18px; font-weight: 800; }
+
+/* Champs de formulaire */
+ion-input.champ.input-fill-outline,
+ion-textarea.champ.textarea-fill-outline,
+ion-select.champ.select-fill-outline {
+  --background: var(--surface);
+  --border-color: var(--bord);
+  --border-radius: 16px;
+  --border-width: 1.5px;
+  --highlight-color-focused: var(--encre);
+  --padding-start: 16px;
+  --padding-end: 16px;
+  min-height: 58px;
+  margin-bottom: 16px;
+}
+
+/* Boutons */
+ion-button:not(.button-clear) {
+  --border-radius: 14px;
+  --box-shadow: none;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+ion-button.button-block.button-solid:not(.ion-color) {
+  --background: var(--accent);
+  --background-activated: #b4db45;
+  --background-focused: #b4db45;
+  --background-hover: #bde54d;
+  --color: var(--encre);
+  min-height: 56px;
+  font-size: 16px;
+  font-weight: 800;
+}

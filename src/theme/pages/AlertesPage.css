@@ -1,0 +1,20 @@
+.hero {
+  background: var(--encre); color: #fff;
+  padding: calc(var(--ion-safe-area-top, 0px) + 20px) 20px 18px;
+  border-radius: 0 0 30px 30px;
+}
+.hero h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.ligne { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tout-lire { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border: 0; border-radius: 99px; background: var(--accent); color: var(--encre); font-size: 13px; font-weight: 800; }
+.tout-lire:disabled { background: var(--encre-2); color: #8a91a0; opacity: 1; }
+.vide { text-align: center; padding: 56px 0; color: var(--gris); }
+.vide ion-icon { font-size: 52px; }
+.notif { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; padding: 14px; background: var(--surface); border: 1.5px solid transparent; border-radius: 18px; cursor: pointer; }
+.notif.nonlue { border-color: var(--encre); box-shadow: var(--ombre); }
+.pastille { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--toile); color: var(--gris); font-size: 21px; }
+.nonlue .pastille { background: var(--accent); color: var(--encre); }
+.texte { flex: 1; min-width: 0; }
+.texte h3 { margin: 0 0 3px; font-size: 15px; font-weight: 800; }
+.message { margin: 0; color: var(--gris); font-size: 13px; line-height: 1.45; }
+.date { margin: 8px 0 0; color: var(--gris); font-size: 11px; font-weight: 600; }
+.point { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--danger); }

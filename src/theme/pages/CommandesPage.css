@@ -1,0 +1,30 @@
+.hero {
+  background: var(--encre); color: #fff;
+  padding: calc(var(--ion-safe-area-top, 0px) + 20px) 20px 18px;
+  border-radius: 0 0 30px 30px;
+}
+.hero h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.puces { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; }
+.puces::-webkit-scrollbar { display: none; }
+.puce { flex: none; padding: 10px 16px; border: 0; border-radius: 99px; background: var(--encre-2); color: #c3c9d6; font-size: 13px; font-weight: 700; }
+.puce.active { background: var(--accent); color: var(--encre); }
+.centre { display: flex; justify-content: center; padding: 40px 0; }
+.vide { text-align: center; padding: 56px 0; color: var(--gris); }
+.vide ion-icon { font-size: 52px; }
+.commande { background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 14px; margin-bottom: 14px; }
+.haut { display: grid; grid-template-columns: 72px 1fr; gap: 12px; }
+.vignette { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; }
+.vide-img { display: grid; place-items: center; background: var(--toile); color: var(--gris); font-size: 26px; }
+.texte { min-width: 0; }
+.texte h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+.meta { margin: 2px 0; color: var(--gris); font-size: 12px; overflow-wrap: anywhere; }
+.statut { grid-column: 2; justify-self: start; padding: 5px 11px; border-radius: 99px; font-size: 11px; font-weight: 800; background: var(--toile); }
+.st-en_attente { background: #fff1cc; color: #7a5200; }
+.st-validee { background: #e2ebff; color: #2346a8; }
+.st-refusee { background: #fdecec; color: var(--danger); }
+.st-terminee { background: #def3e3; color: #1d6b34; }
+.bas { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--bord); }
+.date { color: var(--gris); font-size: 12px; }
+.total { font-size: 17px; font-weight: 800; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.actions ion-button { flex: 1; margin: 0; min-height: 40px; }

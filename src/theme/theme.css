@@ -1,0 +1,46 @@
+/* src/theme/theme.css : à importer dans main.ts, APRÈS les CSS d'Ionic */
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
+
+:root {
+  --encre: #10131a;
+  --encre-2: #1c212c;
+  --accent: #c9f158;
+  --toile: #f2f3f0;
+  --surface: #ffffff;
+  --texte: #10131a;
+  --gris: #697080;
+  --bord: #e3e5e0;
+  --danger: #c93434;
+  --rayon: 22px;
+  --ombre: 0 10px 30px rgba(16, 19, 26, 0.08);
+
+  --ion-font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ion-background-color: var(--toile);
+  --ion-text-color: var(--texte);
+
+  --ion-color-primary: #10131a;
+  --ion-color-primary-rgb: 16, 19, 26;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #0e1117;
+  --ion-color-primary-tint: #282b31;
+}
+
+body { font-family: var(--ion-font-family); }
+button { font-family: inherit; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid #5b7cfa; outline-offset: 2px; }
+
+.erreur {
+  background: #fdecec;
+  color: var(--danger);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}

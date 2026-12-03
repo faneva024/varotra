@@ -18,8 +18,9 @@ const routes: Array<RouteRecordRaw> = [
   { path: '/produit/:id/modifier', component: ProduitFormPage, meta: { connexionRequise: true, adminRequis: true } },
   { path: '/produit/:id/commander', component: CommandePage, meta: { connexionRequise: true } },
   { path: '/produit/:id', component: ProduitFichePage, meta: { connexionRequise: true } },
-  { path: '/commandes', component: CommandesPage, meta: { connexionRequise: true } },
-  { path: '/ventes', component: VentesPage, meta: { connexionRequise: true, adminRequis: true } },
+  { path: '/ventes', component: () => import('@/views/CommandesPage.vue') },
+  { path: '/commandes', component: () => import('@/views/CommandesPage.vue') },
+  { path: '/commandes-recues', component: () => import('@/views/CommandesPage.vue') },
   { path: '/notifications', component: NotificationsPage, meta: { connexionRequise: true } },
 ];
 

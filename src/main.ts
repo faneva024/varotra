@@ -19,6 +19,9 @@ import '@ionic/vue/css/text-alignment.css';
 import '@ionic/vue/css/text-transformation.css';
 import '@ionic/vue/css/flex-utils.css';
 import '@ionic/vue/css/display.css';
+import './theme/variables.css';   // si vous l'avez
+import './theme/theme.css'; 
+import './theme/composants.css';
 
 /**
  * Ionic Dark Mode

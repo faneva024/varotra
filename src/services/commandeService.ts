@@ -155,16 +155,14 @@ export async function creerCommande(
 
 // Admin : toutes les commandes. Client : seulement les siennes.
 export function ecouterCommandes(
-  estAdmin: boolean, onChange: (liste: Commande[]) => void, onErreur: (e: any) => void
+  mode: 'ventes' | 'achats',
+  uid: string,
+  onChange: (liste: Commande[]) => void,
+  onErreur: (e: any) => void
 ): () => void {
-  const u = utilisateur.value;
-  const uid = u ? u.uid : '';
-  const q = estAdmin
-    ? query(collection(db, 'commandes'), orderBy('creeLe', 'desc'))
-    : query(collection(db, 'commandes'), where('clientId', '==', uid));
-  return onSnapshot(
-    q,
-    (snap) => {
+  const champ = mode === 'ventes' ? 'vendeurId' : 'clientId';
+  const q = query(collection(db, 'commandes'), where(champ, '==', uid));
+  return onSnapshot(q, (snap) => {
       const liste: Commande[] = [];
       snap.forEach((d) => liste.push(versCommande(d.id, d.data())));
       liste.sort((a, b) => b.creeLe.getTime() - a.creeLe.getTime());

@@ -13,57 +13,62 @@
           </button>
         </div>
 
-        <div class="recherche">
-          <ion-icon :icon="searchOutline"></ion-icon>
-          <input v-model="recherche" type="search" placeholder="Rechercher un produit" />
-        </div>
+        <label class="recherche">
+          <ion-icon :icon="searchOutline" aria-hidden="true"></ion-icon>
+          <input v-model="recherche" type="search" placeholder="Rechercher une voiture" aria-label="Rechercher une voiture" />
+        </label>
 
-        <div class="puces">
-          <button v-for="f in filtres" :key="f.valeur" class="puce"
+        <div class="segments">
+          <button v-for="f in filtres" :key="f.valeur" class="segment"
             :class="{ active: filtre === f.valeur }" @click="filtre = f.valeur">
             {{ f.titre }}
-          </button>
-        </div>
-        <div class="puces">
-          <button class="puce" :class="{ active: categorieChoisie === '' }"
-            @click="categorieChoisie = ''">
-            Toutes catégories
-          </button>
-          <button v-for="c in categories" :key="c.id" class="puce"
-            :class="{ active: categorieChoisie === c.id }" @click="categorieChoisie = c.id">
-            {{ c.nom }}
           </button>
         </div>
       </div>
     </ion-header>
 
-    <ion-content class="ion-padding">
-      <div class="centre" v-if="chargement"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
-      <div class="erreur" v-if="erreur">{{ erreur }}</div>
-
-      <div class="vide" v-if="!chargement && !erreur && produitsFiltres.length === 0">
-        <ion-icon :icon="bagHandleOutline"></ion-icon>
-        <p>Aucun produit trouvé.</p>
+    <ion-content>
+      <div class="puces">
+        <button class="puce" :class="{ active: categorieChoisie === '' }" @click="categorieChoisie = ''">
+          Toutes catégories
+        </button>
+        <button v-for="c in categories" :key="c.id" class="puce"
+          :class="{ active: categorieChoisie === c.id }" @click="categorieChoisie = c.id">
+          {{ c.nom }}
+        </button>
       </div>
 
-      <div class="grille">
-        <article v-for="p in produitsFiltres" :key="p.id" class="carte" @click="ouvrir(p.id)">
-          <div class="photo">
-            <img v-if="p.miniature" :src="p.miniature" :alt="p.titre" />
-            <div v-else class="sans-photo"><ion-icon :icon="imageOutline"></ion-icon></div>
-            <span class="etiquette" :class="p.type">{{ p.type === 'vente' ? 'Vente' : 'Location' }}</span>
-            <span class="rupture" v-if="!p.disponible || p.stock <= 0">Indisponible</span>
-          </div>
-          <div class="infos">
-            <h3>{{ p.titre }}</h3>
-            <p class="prix">{{ formatAriary(p.prix) }}<small v-if="p.type === 'location'"> / jour</small></p>
-            <p class="stock">{{ p.stock > 0 ? p.stock + ' en stock' : 'Rupture de stock' }}</p>
-          </div>
-        </article>
+      <div class="corps" :class="{ admin: role === 'admin' }">
+        <div class="centre" v-if="chargement"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
+        <div class="erreur" v-if="erreur" role="alert">{{ erreur }}</div>
+
+        <div class="vide" v-if="!chargement && !erreur && produitsFiltres.length === 0">
+          <ion-icon :icon="bagHandleOutline"></ion-icon>
+          <p>Aucune voiture trouvée.</p>
+        </div>
+
+        <div class="grille">
+          <article v-for="p in produitsFiltres" :key="p.id" class="carte" tabindex="0"
+            @click="ouvrir(p.id)" @keyup.enter="ouvrir(p.id)">
+            <div class="photo">
+              <img v-if="p.miniature" :src="p.miniature" :alt="p.titre" loading="lazy" />
+              <div v-else class="sans-photo"><ion-icon :icon="imageOutline"></ion-icon></div>
+              <span class="etiquette" :class="p.type">{{ p.type === 'vente' ? 'Vente' : 'Location' }}</span>
+              <span class="rupture" v-if="!p.disponible || p.stock <= 0">Indisponible</span>
+            </div>
+            <div class="infos">
+              <h3>{{ p.titre }}</h3>
+              <p class="stock" :class="{ epuise: p.stock <= 0 }">
+                {{ p.stock > 0 ? p.stock + ' en stock' : 'Rupture de stock' }}
+              </p>
+              <p class="prix">{{ formatAriary(p.prix) }}<small v-if="p.type === 'location'"> / jour</small></p>
+            </div>
+          </article>
+        </div>
       </div>
 
       <ion-fab slot="fixed" vertical="bottom" horizontal="end" v-if="role === 'admin'">
-        <ion-fab-button @click="router.push('/produit/nouveau')">
+        <ion-fab-button aria-label="Ajouter une voiture" @click="router.push('/produit/nouveau')">
           <ion-icon :icon="add"></ion-icon>
         </ion-fab-button>
       </ion-fab>
@@ -72,6 +77,78 @@
     <BarreNavigation />
   </ion-page>
 </template>
+
+<style scoped>
+.hero {
+  background: var(--encre); color: #fff;
+  padding: calc(var(--ion-safe-area-top, 0px) + 18px) 20px 18px;
+  border-radius: 0 0 30px 30px;
+}
+.ligne { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.bonjour { margin: 0; color: #aab1c0; font-size: 13px; }
+.hero h1 { display: inline-block; margin: 2px 10px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.role {
+  display: inline-block; vertical-align: 4px;
+  background: var(--accent); color: var(--encre);
+  border-radius: 99px; padding: 3px 10px; font-size: 11px; font-weight: 800;
+}
+.rond {
+  width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--encre-2); color: #fff; font-size: 20px;
+}
+.recherche {
+  display: flex; align-items: center; gap: 10px;
+  margin: 16px 0 12px; padding: 0 16px; height: 52px;
+  background: var(--surface); color: var(--gris); border-radius: 16px; font-size: 20px;
+}
+.recherche:focus-within { box-shadow: 0 0 0 3px var(--accent); }
+.recherche input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--texte); font: 500 15px var(--ion-font-family); }
+
+.segments { display: flex; gap: 4px; padding: 4px; background: var(--encre-2); border-radius: 16px; }
+.segment { flex: 1; height: 40px; border: 0; border-radius: 12px; background: transparent; color: #c3c9d6; font-size: 14px; font-weight: 700; }
+.segment.active { background: var(--accent); color: var(--encre); }
+
+.puces { display: flex; gap: 8px; overflow-x: auto; padding: 16px 20px 4px; scrollbar-width: none; }
+.puces::-webkit-scrollbar { display: none; }
+.puce {
+  flex: none; padding: 10px 16px; border-radius: 99px;
+  background: var(--surface); color: var(--texte);
+  border: 1.5px solid var(--bord); font-size: 13px; font-weight: 600;
+}
+.puce.active { background: var(--encre); border-color: var(--encre); color: #fff; }
+
+.corps { padding: 14px 20px 24px; }
+.corps.admin { padding-bottom: 96px; }
+.centre { display: flex; justify-content: center; padding: 40px 0; }
+.vide { text-align: center; padding: 56px 0; color: var(--gris); }
+.vide ion-icon { font-size: 52px; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.carte { background: var(--surface); border-radius: var(--rayon); padding: 8px; box-shadow: var(--ombre); cursor: pointer; transition: transform .15s; }
+.carte:active { transform: scale(.98); }
+.carte:focus-visible { outline: 3px solid #5b7cfa; }
+
+.photo { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 16px; background: #e7e9e4; }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sans-photo { height: 100%; display: grid; place-items: center; font-size: 44px; color: #9aa09a; }
+.etiquette, .rupture { position: absolute; border-radius: 99px; padding: 6px 12px; font-size: 12px; font-weight: 800; }
+.etiquette { top: 12px; left: 12px; }
+.etiquette.vente { background: var(--encre); color: #fff; }
+.etiquette.location { background: var(--accent); color: var(--encre); }
+.rupture { right: 12px; bottom: 12px; background: #fff; color: var(--danger); }
+
+.infos { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 12px 8px 8px; }
+.infos h3 { grid-column: 1 / -1; margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+.infos p { margin: 0; }
+.stock { font-size: 13px; color: var(--gris); font-weight: 500; }
+.stock::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #4caf6a; }
+.stock.epuise::before { background: var(--danger); }
+.prix { font-size: 18px; font-weight: 800; text-align: right; }
+.prix small { font-size: 12px; font-weight: 600; color: var(--gris); }
+
+ion-fab-button { --background: var(--accent); --background-activated: #b4db45; --background-hover: #bde54d; --color: var(--encre); --border-radius: 20px; }
+</style>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
@@ -153,129 +230,3 @@ async function quitter() {
   router.replace('/login');
 }
 </script>
-
-<style scoped>
-.hero {
-  background: linear-gradient(160deg, #16a34a 0%, #0f7a37 100%);
-  color: #ffffff;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 18px;
-  border-radius: 0 0 28px 28px;
-}
-.ligne { display: flex; justify-content: space-between; align-items: flex-start; }
-.bonjour { margin: 0; opacity: 0.85; font-size: 14px; }
-.hero h1 { margin: 2px 0 0; font-size: 24px; font-weight: 800; }
-.role {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  font-size: 12px;
-  font-weight: 600;
-}
-.rond {
-  width: 42px;
-  height: 42px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  font-size: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.recherche {
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #ffffff;
-  color: #6b7280;
-  border-radius: 14px;
-  padding: 0 14px;
-  height: 46px;
-}
-.recherche input {
-  flex: 1;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: 15px;
-  color: #1f2937;
-}
-
-.puces + .puces { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
-.puce {
-  border: 0;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.puce.active { background: #ffffff; color: #16a34a; }
-
-.centre { text-align: center; padding: 30px 0; }
-.erreur { padding: 10px 12px; border-radius: 12px; background: #fee2e2; color: #b91c1c; font-size: 14px; }
-.vide { text-align: center; padding: 50px 0; color: #9ca3af; font-size: 15px; }
-.vide ion-icon { font-size: 56px; }
-
-.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
-.carte {
-  background: #ffffff;
-  border-radius: 18px;
-  overflow: hidden;
-  box-shadow: 0 2px 12px rgba(16, 24, 40, 0.08);
-  cursor: pointer;
-}
-.photo { position: relative; aspect-ratio: 1 / 1; background: #e5e7eb; }
-.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sans-photo { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #9ca3af; }
-.etiquette {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #ffffff;
-}
-.etiquette.vente { background: #16a34a; }
-.etiquette.location { background: #0d9488; }
-.rupture {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 5px 0;
-  text-align: center;
-  background: rgba(31, 41, 55, 0.75);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-}
-.infos { padding: 10px 12px 12px; }
-.infos h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 38px;
-}
-
-.categorie { margin: 2px 0 0; color: #6b7280; font-size: 12px; font-weight: 600; }
-
-.prix { margin: 6px 0 0; color: #16a34a; font-weight: 800; font-size: 16px; }
-.prix small { color: #6b7280; font-weight: 500; font-size: 12px; }
-.stock { margin: 2px 0 0; color: #9ca3af; font-size: 12px; }
-</style>

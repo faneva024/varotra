@@ -1,0 +1,90 @@
+.transparente { --background: transparent; --border-width: 0; }
+
+.centre { display: flex; justify-content: center; padding: 40px 0; }
+.erreur {
+  margin: 16px; padding: 10px 12px; border-radius: 12px;
+  background: #fee2e2; color: #b91c1c; font-size: 14px;
+}
+
+/* Galerie */
+.galerie-zone { position: relative; background: var(--ion-color-step-100, #e5e7eb); }
+.galerie {
+  display: flex; overflow-x: auto;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.galerie::-webkit-scrollbar { display: none; }
+.galerie img {
+  flex: 0 0 100%; width: 100%; height: 300px;
+  object-fit: cover; scroll-snap-align: center;
+}
+.sans-photo {
+  flex: 0 0 100%; height: 300px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 64px; color: var(--ion-color-step-400, #9ca3af);
+}
+.points {
+  position: absolute; bottom: 12px; left: 0; right: 0;
+  display: flex; justify-content: center; gap: 6px;
+}
+.point {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6); transition: all 0.2s;
+}
+.point.actif { width: 20px; border-radius: 4px; background: #ffffff; }
+
+/* Contenu en cartes */
+.feuille { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+.carte {
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--ion-card-background, var(--ion-item-background, #ffffff));
+  border: 1px solid var(--ion-color-step-100, rgba(128, 128, 128, 0.2));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.carte h1 { margin: 10px 0 6px; font-size: 22px; font-weight: 800; line-height: 1.25; }
+.carte h2 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.etiquette {
+  padding: 4px 12px; border-radius: 999px;
+  font-size: 12px; font-weight: 700;
+}
+.etiquette.vente { background: rgba(22, 163, 74, 0.15); color: #16a34a; }
+.etiquette.location { background: rgba(37, 99, 235, 0.15); color: #2563eb; }
+.etiquette.indispo { background: rgba(220, 38, 38, 0.15); color: #dc2626; }
+
+.prix { margin: 0 0 12px; font-size: 26px; font-weight: 800; color: var(--ion-color-primary); }
+.prix small { font-size: 14px; font-weight: 500; color: var(--ion-color-step-550, #6b7280); }
+
+.stock {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 12px;
+  background: var(--ion-color-step-100, #f3f4f6);
+  font-size: 14px;
+}
+.stock ion-icon { font-size: 18px; color: var(--ion-color-primary); }
+
+.description {
+  margin: 0; line-height: 1.6; white-space: pre-line;
+  color: var(--ion-color-step-700, #374151);
+}
+
+/* Bandeau d'état de la publication */
+.bandeau {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px 14px; border-radius: 14px; font-size: 14px;
+}
+.bandeau ion-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.bandeau p { margin: 2px 0 0; opacity: 0.9; }
+.bandeau.en_attente { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.bandeau.refusee { background: rgba(220, 38, 38, 0.14); color: #dc2626; }
+
+/* Barre d'actions fixe en bas */
+.actions {
+  display: flex; gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--ion-card-background, var(--ion-background-color));
+  border-top: 1px solid var(--ion-color-step-100, rgba(128, 128, 128, 0.2));
+}
+.actions ion-button { flex: 1; margin: 0; --border-radius: 12px; min-height: 48px; }

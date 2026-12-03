@@ -1,6 +1,6 @@
 import {
   collection, doc, getDoc, getDocs, onSnapshot, orderBy, query,
-  serverTimestamp, writeBatch,
+  serverTimestamp, writeBatch,updateDoc ,where
 } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { utilisateur } from '@/services/session';
@@ -16,6 +16,9 @@ export interface Produit {
   disponible: boolean;
   miniature: string;
   nbImages: number;
+  creePar: string;
+  statutPublication: StatutPublication;
+  motifRefus: string;
 }
 
 export interface DonneesProduit {
@@ -54,15 +57,18 @@ function versProduit(id: string, d: any): Produit {
     titre: d.titre || '',
     description: d.description || '',
     type: d.type || 'vente',
-   categorie: String(d.categorie || '').trim(),   // anciens produits sans catégorie
+    categorie: String(d.categorie || '').trim(),
     prix: Number(d.prix) || 0,
     stock: Number(d.stock) || 0,
     disponible: d.disponible !== false,
     miniature: d.miniature || '',
     nbImages: d.nbImages || 0,
+    creePar: d.creePar || '',
+    // anciens produits sans statut : considérés comme déjà publiés
+    statutPublication: d.statutPublication || 'publiee',
+    motifRefus: d.motifRefus || '',
   };
 }
-
 
 export function formatAriary(montant: number): string {
   return Math.round(montant).toLocaleString('fr-FR') + ' Ar';
@@ -104,6 +110,8 @@ export async function obtenirImages(id: string): Promise<string[]> {
   return images;
 }
 
+export type StatutPublication = 'en_attente' | 'publiee' | 'refusee';
+
 export async function creerProduit(donnees: DonneesProduit, images: string[], miniature: string): Promise<string> {
   const refProduit = doc(collection(db, 'produits'));
   const lot = writeBatch(db);
@@ -111,12 +119,15 @@ export async function creerProduit(donnees: DonneesProduit, images: string[], mi
     titre: donnees.titre,
     description: donnees.description,
     type: donnees.type,
+    categorie: donnees.categorie,            // voir la remarque plus bas
     prix: donnees.prix,
     stock: donnees.stock,
     disponible: donnees.disponible,
     miniature: miniature,
     nbImages: images.length,
     creePar: utilisateur.value ? utilisateur.value.uid : '',
+    statutPublication: 'en_attente',         // AJOUT : toujours en attente au départ
+    motifRefus: '',
     creeLe: serverTimestamp(),
     majLe: serverTimestamp(),
   });
@@ -141,6 +152,9 @@ export async function modifierProduit(id: string, donnees: DonneesProduit, image
     stock: donnees.stock,
     disponible: donnees.disponible,
     miniature: miniature,
+    categorie: donnees.categorie,
+    statutPublication: 'en_attente',   // toute modification doit être revalidée
+    motifRefus: '',
     nbImages: images.length,
     majLe: serverTimestamp(),
   });
@@ -159,4 +173,25 @@ export async function supprimerProduit(id: string) {
   images.forEach((d) => lot.delete(d.ref));
   lot.delete(doc(db, 'produits', id));
   await lot.commit();
+}
+
+// Pour l'admin : valider ou refuser une publication
+export async function changerStatutPublication(id: string, statut: StatutPublication, motif = '') {
+  await updateDoc(doc(db, 'produits', id), {
+    statutPublication: statut,
+    motifRefus: motif,
+    majLe: serverTimestamp(),
+  });
+}
+
+// Pour l'admin : la file de validation
+export async function listerEnAttente() {
+  const q = query(collection(db, 'produits'), where('statutPublication', '==', 'en_attente'));
+  return await getDocs(q);
+}
+
+// Pour le vendeur : ses propres publications, quel que soit leur statut
+export async function listerMesProduits(uid: string) {
+  const q = query(collection(db, 'produits'), where('creePar', '==', uid));
+  return await getDocs(q);
 }

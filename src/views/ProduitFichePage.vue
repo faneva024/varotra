@@ -66,14 +66,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref , computed} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonButton, IonContent,
   IonFooter, IonIcon, IonSpinner, alertController, onIonViewWillEnter,
 } from '@ionic/vue';
-import { imageOutline, cubeOutline, createOutline, trashOutline, bagAddOutline } from 'ionicons/icons';
-import { role } from '@/services/session';
+import { imageOutline, cubeOutline, createOutline, trashOutline, bagAddOutline , timeOutline, alertCircleOutline} from 'ionicons/icons';
+import { role , utilisateur} from '@/services/session';
 import {
   Produit, obtenirProduit, obtenirImages, supprimerProduit, formatAriary, messageErreurFirestore,
 } from '@/services/produitService';
@@ -134,56 +134,33 @@ async function confirmerSuppression() {
   });
   await alerte.present();
 }
+
+
+const estProprietaire = computed(() =>
+  !!produit.value && !!utilisateur.value && produit.value.creePar === utilisateur.value.uid
+);
+const peutGerer = computed(() => role.value === 'admin' || estProprietaire.value);
+
+// Bandeau d'état, visible seulement par le vendeur et l'admin
+const statutInfo = computed(() => {
+  if (!produit.value || !peutGerer.value) return null;
+  const s = produit.value.statutPublication;
+  if (s === 'en_attente') {
+    return {
+      classe: 'en_attente', icone: timeOutline,
+      titre: 'En attente de validation',
+      texte: "Cette publication n'est pas encore visible par les autres utilisateurs.",
+    };
+  }
+  if (s === 'refusee') {
+    return {
+      classe: 'refusee', icone: alertCircleOutline,
+      titre: 'Publication refusée',
+      texte: produit.value.motifRefus || 'Modifie-la puis renvoie-la pour validation.',
+    };
+  }
+  return null;
+});
 </script>
 
-<style scoped>
-.transparente { --background: transparent; --ion-toolbar-background: transparent; }
-ion-back-button {
-  --background: rgba(0, 0, 0, 0.35);
-  --color: #ffffff;
-  --border-radius: 50%;
-  --padding-start: 10px;
-  --padding-end: 10px;
-}
-
-.centre { text-align: center; padding: 120px 0; }
-.erreur { margin: 90px 16px 0; padding: 10px 12px; border-radius: 12px; background: #fee2e2; color: #b91c1c; }
-
-.galerie-zone { position: relative; }
-.galerie { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; height: 340px; background: #e5e7eb; }
-.galerie img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
-.sans-photo { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; font-size: 64px; color: #9ca3af; }
-.points { position: absolute; left: 0; right: 0; bottom: 38px; display: flex; justify-content: center; gap: 6px; }
-.point { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.6); }
-.point.actif { width: 20px; border-radius: 4px; background: #ffffff; }
-
-.feuille {
-  margin-top: -24px;
-  padding: 22px 20px 30px;
-  background: var(--ion-background-color);
-  border-radius: 24px 24px 0 0;
-  position: relative;
-}
-.badges { display: flex; gap: 8px; }
-.etiquette { padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #ffffff; }
-.etiquette.vente { background: #16a34a; }
-.etiquette.location { background: #0d9488; }
-.etiquette.indispo { background: #6b7280; }
-.feuille h1 { margin: 12px 0 4px; font-size: 24px; font-weight: 800; }
-.prix { margin: 0; color: #16a34a; font-size: 26px; font-weight: 800; }
-.prix small { color: #6b7280; font-size: 14px; font-weight: 500; }
-.stock { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: #6b7280; }
-.feuille h2 { margin: 22px 0 6px; font-size: 16px; font-weight: 700; }
-.description { margin: 0; color: #4b5563; line-height: 1.55; white-space: pre-line; }
-
-.actions {
-  display: flex;
-  gap: 10px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: #ffffff;
-  border-radius: 20px 20px 0 0;
-  box-shadow: 0 -4px 16px rgba(16, 24, 40, 0.08);
-}
-.actions ion-button { flex: 1; margin: 0; }
-.actions .plein { width: 100%; }
-</style>
+<style scoped src="../theme/pages/CommandesPage.css"></style>
