@@ -45,16 +45,22 @@ ion-select.champ {
 ion-input.champ:hover,
 ion-textarea.champ:hover,
 ion-select.champ:hover,
+ion-input.champ.has-focus,
+ion-textarea.champ.has-focus,
+ion-select.champ.has-focus,
 ion-input.champ.ion-focused,
 ion-textarea.champ.ion-focused,
 ion-select.champ.ion-focused {
   --border-color: var(--ion-color-primary);
 }
 
+ion-input.champ.has-focus,
+ion-textarea.champ.has-focus,
+ion-select.champ.has-focus,
 ion-input.champ.ion-focused,
 ion-textarea.champ.ion-focused,
 ion-select.champ.ion-focused {
-  box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb), 0.14);
+  box-shadow: 0 0 0 3px rgba(201, 241, 88, 0.38);
 }
 
 /* Boutons */
