@@ -21,7 +21,7 @@
       <div class="erreur" v-if="erreurLecture">{{ erreurLecture }}</div>
       <div class="erreur" v-if="erreurAction">{{ erreurAction }}</div>
 
-      <div class="vide" v-if="!chargement && !erreur && commandesFiltrees.length === 0">
+      <div class="vide" v-if="!chargement && !erreurLecture && !erreurAction && commandesFiltrees.length === 0">
         <ion-icon :icon="receiptOutline"></ion-icon>
         <p>Aucune commande.</p>
       </div>

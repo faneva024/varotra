@@ -25,6 +25,38 @@ ion-select.champ.select-fill-outline {
   margin-bottom: 16px;
 }
 
+/* Rend le survol et le focus visibles, et garde un curseur adapté au contrôle. */
+ion-input.champ,
+ion-textarea.champ {
+  cursor: text;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+ion-input.champ::part(native),
+ion-textarea.champ::part(native) {
+  cursor: text;
+  caret-color: var(--ion-color-primary);
+}
+
+ion-select.champ {
+  cursor: pointer;
+}
+
+ion-input.champ:hover,
+ion-textarea.champ:hover,
+ion-select.champ:hover,
+ion-input.champ.ion-focused,
+ion-textarea.champ.ion-focused,
+ion-select.champ.ion-focused {
+  --border-color: var(--ion-color-primary);
+}
+
+ion-input.champ.ion-focused,
+ion-textarea.champ.ion-focused,
+ion-select.champ.ion-focused {
+  box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb), 0.14);
+}
+
 /* Boutons */
 ion-button:not(.button-clear) {
   --border-radius: 14px;
